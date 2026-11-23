@@ -151,11 +151,17 @@ module.exports = [
   // do not add to test files because we still want to lint them like our other linting rules
   {
     ...sharedConfig.configs.nodeRecommended,
-    ignores: [...testFiles, 'bin/**']
+    ignores: [...testFiles, 'bin/**', '.claude/skills/**']
   },
   {
     files: ['bin/*.js'],
     rules: { 'n/hashbang': 'off' }
+  },
+  // Claude Code skills are local developer tooling (not shipped) that shells
+  // out to CLIs such as git, gh, and npm.
+  {
+    files: ['.claude/skills/**/*.js'],
+    rules: { 'sonarjs/no-os-command-from-path': 'off' }
   },
 
   sharedConfig.configs.baselineNewRelicConfig,
