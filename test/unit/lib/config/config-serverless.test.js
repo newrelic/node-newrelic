@@ -124,6 +124,7 @@ test('serverless_mode via configuration input', async (t) => {
   })
 
   await t.test('should allow logging to be enabled from env ', (t, end) => {
+    withoutLoggingEnv(t)
     const inputConfig = {
       serverless_mode: { enabled: true }
     }
@@ -334,6 +335,7 @@ test('serverless mode via ENV variables', async (t) => {
   })
 
   await t.test('should allow logging to be enabled from env', (t, end) => {
+    withoutLoggingEnv(t)
     idempotentEnv(
       {
         NEW_RELIC_SERVERLESS_MODE_ENABLED: true,

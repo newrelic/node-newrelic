@@ -19,6 +19,7 @@ const path = require('node:path')
 
 const REPO_ROOT = path.resolve(__dirname, '../..')
 const DEFAULT_LOG_FILE = path.join(REPO_ROOT, 'newrelic_agent.log')
+const CONFIG_LOAD_EVENT = 'nr-config-load-complete'
 const LOGGING_ENV_KEYS = [
   'NEW_RELIC_LOG',
   'NEW_RELIC_LOG_ENABLED',
@@ -112,7 +113,13 @@ function printTestLogNotice() {
  * in tests whose assertions depend on logging configuration not being
  * overridden by the environment.
  *
- * @param {object} t The test context whose completion restores the variables.
+ * Without the environment overrides, configurations built by the test may
+ * enable logging to the default file path. The `nr-config-load-complete`
+ * listeners (the global agent logger) are therefore detached for the duration
+ * of the test so that no log file is opened.
+ *
+ * @param {object} t The test context whose completion restores the variables
+ * and listeners.
  */
 function withoutLoggingEnv(t) {
   const saved = {}
@@ -122,8 +129,13 @@ function withoutLoggingEnv(t) {
       delete process.env[key]
     }
   }
+  const listeners = process.listeners(CONFIG_LOAD_EVENT)
+  process.removeAllListeners(CONFIG_LOAD_EVENT)
   t.after(() => {
     Object.assign(process.env, saved)
+    for (const listener of listeners) {
+      process.on(CONFIG_LOAD_EVENT, listener)
+    }
   })
 }
 
