@@ -98,6 +98,9 @@ class Bootstrap {
     this.#cache = cache
     this.#isMainThread = isMainThread
     this.#logger = logger ?? require('./lib/logger.js')
+    // The agent is bootstrapping, so logs should go to the configured destination
+    // instead of being discarded.
+    this.#logger.useConfiguredDestination()
     this.#findStartupBlockers = findStartupBlockers ??
       require('./lib/config/find-startup-blockers.js')
     this.#isOtelBridgeAvailable = isOtelBridgeAvailable ??
