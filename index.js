@@ -20,6 +20,9 @@ require('./lib/util/unwrapped-core')
 const featureFlags = require('#agentlib/feature-flags.js').prerelease
 const psemver = require('./lib/util/process-version')
 const logger = require('./lib/logger')
+// The agent is bootstrapping, so logs should go to the configured destination
+// instead of being discarded.
+logger.useConfiguredDestination()
 const NAMES = require('./lib/metrics/names')
 
 const pkgJSON = require('./package.json')
