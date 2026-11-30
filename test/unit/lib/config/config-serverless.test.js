@@ -10,6 +10,7 @@ const assert = require('node:assert')
 const sinon = require('sinon')
 const Config = require('#agentlib/config/index.js')
 const { idempotentEnv } = require('./helper')
+const { withoutLoggingEnv } = require('#testlib/test-logging.js')
 
 const VALID_HOST = 'infinite-tracing.test'
 const VALID_PORT = '443'
@@ -113,7 +114,8 @@ test('serverless_mode via configuration input', async (t) => {
     assert.equal(config.logging.enabled, false)
   })
 
-  await t.test('should allow logging to be enabled from configuration input', () => {
+  await t.test('should allow logging to be enabled from configuration input', (t) => {
+    withoutLoggingEnv(t)
     const config = Config.initialize({
       serverless_mode: { enabled: true },
       logging: { enabled: true }
@@ -345,6 +347,7 @@ test('serverless mode via ENV variables', async (t) => {
   })
 
   await t.test('should allow logging to be enabled from configuration ', (t, end) => {
+    withoutLoggingEnv(t)
     const envVariables = {
       NEW_RELIC_SERVERLESS_MODE_ENABLED: true
     }

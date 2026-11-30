@@ -10,6 +10,7 @@ const assert = require('node:assert')
 
 const flags = require('#agentlib/feature-flags.js')
 const Config = require('../../lib/config')
+const { withoutLoggingEnv } = require('#testlib/test-logging.js')
 
 // Please do not delete flags from here.
 const used = [
@@ -104,7 +105,9 @@ test('should account for all *used* keys', (t) => {
   }
 })
 
-test('should warn if released flags are still in config', () => {
+test('should warn if released flags are still in config', (t) => {
+  // The test logger only implements the methods these assertions need.
+  withoutLoggingEnv(t)
   let called = false
   const logger = {
     child() {
@@ -123,7 +126,9 @@ test('should warn if released flags are still in config', () => {
   assert.equal(called, true)
 })
 
-test('should warn if unreleased flags are still in config', () => {
+test('should warn if unreleased flags are still in config', (t) => {
+  // The test logger only implements the methods these assertions need.
+  withoutLoggingEnv(t)
   let called = false
   const logger = {
     child() {

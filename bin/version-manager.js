@@ -16,6 +16,7 @@ const os = require('os')
 const printers = require('./versioned-runner/printers')
 const Suite = require('./versioned-runner/suite')
 const { buildGlobs, resolveGlobs } = require('./versioned-runner/globber')
+const { printTestLogNotice, startTestLogFile } = require('../test/lib/test-logging')
 
 const program = new Command()
 
@@ -166,6 +167,10 @@ async function run(files, patterns, cmd) {
     process.exit(0)
   })
 
+  // Disable agent log files for every test process, unless the developer
+  // opted in via `NR_TEST_LOG_FILE`. See test/lib/test-logging.js.
+  startTestLogFile()
+
   // Off to the races!
   try {
     await runner.start()
@@ -176,6 +181,7 @@ async function run(files, patterns, cmd) {
 
     console.log('ERROR'.bold.red)
     console.error(err)
+    printTestLogNotice()
     process.exit(3)
   }
 
@@ -188,13 +194,16 @@ async function run(files, patterns, cmd) {
         }`
       )
     })
+    printTestLogNotice()
     process.exit(4)
   } else {
     const missingFiles = runner.tests.filter((test) => test.missingFiles.length)
     if (missingFiles.length && runner.opts.strict) {
       console.log('FAIL'.bold.red)
+      printTestLogNotice()
       process.exit(1)
     }
     console.log('PASS'.bold.green)
+    printTestLogNotice()
   }
 }
