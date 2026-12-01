@@ -175,6 +175,115 @@ errorsTests.push({
 })
 
 errorsTests.push({
+  name: 'query with only fragment definitions and no operation should not crash the server',
+  async fn(t) {
+    const { agent, serverUrl } = t.nr
+    const { promise, resolve } = Promise.withResolvers()
+
+    const expectedErrorMessage = 'Fragment "Foo" is never used.'
+    const expectedErrorType = 'GraphQLError'
+
+    // A document consisting only of fragments parses successfully but has no
+    // `OperationDefinition`, which previously crashed the agent while naming
+    // the operation segment.
+    const invalidQuery = 'fragment Foo on Query { hello }'
+
+    agent.once('transactionFinished', (transaction) => {
+      const errorTraces = getErrorTraces(agent)
+      assert.equal(errorTraces.length, 1)
+
+      const errorTrace = errorTraces[0]
+
+      const [, transactionName, errorMessage, errorType, params] = errorTrace
+      assert.equal(transactionName, transaction.name)
+      assert.equal(errorMessage, expectedErrorMessage)
+      assert.equal(errorType, expectedErrorType)
+
+      const { agentAttributes } = params
+
+      assert.ok(agentAttributes.spanId)
+
+      const matchingSpan = findSpanById(agent, agentAttributes.spanId)
+
+      const { attributes, intrinsics } = matchingSpan
+      assert.equal(intrinsics.name, `${OPERATION_PREFIX}/${UNKNOWN_OPERATION}`)
+      assert.equal(attributes['error.message'], expectedErrorMessage)
+      assert.equal(attributes['error.class'], expectedErrorType)
+    })
+
+    executeQuery(serverUrl, invalidQuery, (err, result) => {
+      assert.ifError(err)
+
+      assert.ok(result)
+      assert.ok(result.errors)
+      assert.equal(result.errors.length, 1) // should have one validation error
+
+      const [validationError] = result.errors
+      assert.equal(validationError.extensions.code, 'GRAPHQL_VALIDATION_FAILED')
+
+      resolve()
+    })
+
+    await promise
+  }
+})
+
+errorsTests.push({
+  name: 'query payload consisting of SDL (type definitions) should not crash the server',
+  async fn(t) {
+    const { agent, serverUrl } = t.nr
+    const { promise, resolve } = Promise.withResolvers()
+
+    const expectedErrorMessage = 'The "Query" definition is not executable.'
+    const expectedErrorType = 'GraphQLError'
+
+    // SDL text parses successfully (it's syntactically valid GraphQL) but its
+    // definitions are type-system definitions rather than an
+    // `OperationDefinition`, which previously crashed the agent the same way
+    // a fragment-only document did.
+    const invalidQuery = 'type Query { hello: String }'
+
+    agent.once('transactionFinished', (transaction) => {
+      const errorTraces = getErrorTraces(agent)
+      assert.equal(errorTraces.length, 1)
+
+      const errorTrace = errorTraces[0]
+
+      const [, transactionName, errorMessage, errorType, params] = errorTrace
+      assert.equal(transactionName, transaction.name)
+      assert.equal(errorMessage, expectedErrorMessage)
+      assert.equal(errorType, expectedErrorType)
+
+      const { agentAttributes } = params
+
+      assert.ok(agentAttributes.spanId)
+
+      const matchingSpan = findSpanById(agent, agentAttributes.spanId)
+
+      const { attributes, intrinsics } = matchingSpan
+      assert.equal(intrinsics.name, `${OPERATION_PREFIX}/${UNKNOWN_OPERATION}`)
+      assert.equal(attributes['error.message'], expectedErrorMessage)
+      assert.equal(attributes['error.class'], expectedErrorType)
+    })
+
+    executeQuery(serverUrl, invalidQuery, (err, result) => {
+      assert.ifError(err)
+
+      assert.ok(result)
+      assert.ok(result.errors)
+      assert.equal(result.errors.length, 1) // should have one validation error
+
+      const [validationError] = result.errors
+      assert.equal(validationError.extensions.code, 'GRAPHQL_VALIDATION_FAILED')
+
+      resolve()
+    })
+
+    await promise
+  }
+})
+
+errorsTests.push({
   name: 'resolver error should be noticed and assigned to resolve span',
   async fn(t) {
     const { agent, serverUrl } = t.nr
