@@ -11,6 +11,7 @@ const assert = require('node:assert')
 const semver = require('semver')
 const sinon = require('sinon')
 
+const agentLogger = require('#agentlib/logger.js')
 const ProcessVersion = require('#agentlib/util/process-version.js')
 const createLoggerMock = require('../../mocks/logger')
 
@@ -39,6 +40,20 @@ test('ProcessVersion', async (t) => {
   await t.test('should log with a child of the provided logger', (t) => {
     assert.equal(t.nr.loggerMock.child.callCount, 1)
     assert.deepEqual(t.nr.loggerMock.child.args[0], [{ component: 'util-process-version' }])
+  })
+
+  await t.test('should log with a child of the agent logger when no logger is provided', (t) => {
+    const childLogger = createLoggerMock(t.nr.sandbox)
+    const child = t.nr.sandbox.stub(agentLogger, 'child').returns(childLogger)
+    const error = Error('boom')
+    t.nr.sandbox.stub(semver, 'satisfies').throws(error)
+
+    const processVersion = new ProcessVersion()
+    processVersion.satisfies('>=22.16.0')
+
+    assert.equal(child.callCount, 1)
+    assert.deepEqual(child.args[0], [{ component: 'util-process-version' }])
+    assert.deepEqual(childLogger.warn.args, [[error, 'Bad process version for satisfies check.']])
   })
 
   await t.test('satisfies', async (t) => {
