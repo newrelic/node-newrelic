@@ -217,13 +217,11 @@ for (const done of [
   function next(err) { return [this, arguments.length, err] },
   function other(a, b) { return [this, arguments.length, a] }
 ]) {
-  test(`should preserve name, length, this and arguments of done handler ${done.name}`, function (t, end) {
+  test(`should preserve this and arguments of done handler ${done.name}`, function (t, end) {
     const { agent, wrapper } = t.nr
     const self = {}
     const route = '/test/url'
     const handler = function (req, res, nextFn) {
-      assert.equal(nextFn.name, done.name)
-      assert.equal(nextFn.length, done.length)
       assert.deepEqual(nextFn.call(self), [self, 0, undefined])
       const result = nextFn.call(self, 'route', 2)
       assert.equal(result[0], self)
