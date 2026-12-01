@@ -69,13 +69,13 @@ To use New Relic's Node.js agent entails these three steps, which are described 
     ```
 
 ## Next.js instrumentation
-We recommend using the hybrid agent functionality to setup Next.js. Please read our [Next.js instrumentation with hybrid agent](https://docs.newrelic.com/docs/apm/agents/nodejs-agent/extend-your-instrumentation/nextjs-instrumentation) document for more information.  The following example applications show how to load the `newrelic` hybrid agent instrumentation, inject browser agent, and deploying to Vercel: 
+We recommend using the Hybrid Agent functionality to monitor Next.js. Please read our [Next.js instrumentation with Hybrid Agent](https://docs.newrelic.com/docs/apm/agents/nodejs-agent/extend-your-instrumentation/nextjs-instrumentation) page for more information.  The following example applications show how to load the `newrelic` Hybrid Agent instrumentation, inject the browser agent, and deploy to Vercel:
 
  * [App Router example](https://github.com/newrelic/newrelic-node-examples/tree/9fa74c516926014fa33758cbd6e3737334ed4f98/nextjs/nextjs-app-router)
 
 ## ECMAScript Modules
 
-If your application is written with `import` and `export` statements in javascript, you are using [ES Modules](https://nodejs.org/api/esm.html#modules-ecmascript-modules) and must bootstrap the agent in a different way.
+If your application is written with `import` and `export` statements in JavaScript, you are using [ES Modules](https://nodejs.org/api/esm.html#modules-ecmascript-modules) and must bootstrap the agent in a different way.
 
 The New Relic Node.js agent includes support for ES Modules. 
 
@@ -124,13 +124,7 @@ If you want to see an example of how to write custom instrumentation in an ES mo
 
 ## Getting Started
 
-For more information on getting started, [check the Node.js docs](https://docs.newrelic.com/docs/agents/nodejs-agent/getting-started/introduction-new-relic-nodejs).
-
-### External Modules
-
-There are modules that can be installed and configured to accompany the Node.js agent:
-
- * [`@newrelic/native-metrics`](https://github.com/newrelic/node-native-metrics): Provides hooks into the native v8 layer of Node.js to provide metrics to the Node.js agent.
+For more information on getting started, please read [the Node.js agent introduction page on our docs site](https://docs.newrelic.com/docs/apm/agents/nodejs-agent/getting-started/introduction-new-relic-nodejs/).
 
 ## Usage
 
@@ -145,7 +139,7 @@ const newrelic = require('newrelic')
 newrelic.addCustomAttribute('some-attribute', 'some-value')
 ```
 
-You can read more about using the API over on the [New Relic documentation](https://docs.newrelic.com/docs/agents/nodejs-agent/api-guides/guide-using-nodejs-agent-api) site.
+You can read more about using the API over on the [New Relic documentation site](https://docs.newrelic.com/docs/agents/nodejs-agent/api-guides/guide-using-nodejs-agent-api).
 
 ## Testing
 
