@@ -13,35 +13,45 @@
 
 const test = require('node:test')
 const assert = require('node:assert')
-const Module = require('node:module')
-const proxyquire = require('proxyquire')
+const path = require('node:path')
 
-test('logs warning when missing otel packages', () => {
-  process.env.NEW_RELIC_OPENTELEMETRY_ENABLED = true
+const sinon = require('sinon')
 
-  require.resolve = function resolve (...args) {
-    if (args[0].startsWith('@opentelemetry') === true) {
-      const error = Error('boom')
-      error.code = 'ERR_MODULE_NOT_FOUND'
-      throw error
-    }
-    return require.resolve.apply(require, args)
+const { Bootstrap } = require('../../bootstrap.js')
+const createLoggerMock = require('./mocks/logger')
+
+test('logs warning when missing otel packages', (t) => {
+  const sandbox = sinon.createSandbox()
+  t.after(() => sandbox.restore())
+
+  const loggerMock = createLoggerMock(sandbox)
+  const isOtelBridgeAvailable = sandbox.stub().returns(false)
+  const Agent = sandbox.stub()
+  const config = {
+    agent_enabled: true,
+    worker_threads: { enabled: false },
+    opentelemetry: { enabled: true }
   }
-  Module.createRequire = function () {
-    return require
-  }
 
-  const logs = []
-  const agent = proxyquire('../../index.js', {
-    './lib/logger': {
-      info() {},
-      debug() {},
-      warn(...args) {
-        logs.push(args)
-      }
-    }
+  const bootstrap = new Bootstrap(0, {
+    cache: {},
+    logger: loggerMock,
+    isOtelBridgeAvailable,
+    configLoader: { getOrCreateInstance: () => config },
+    Agent
   })
-  assert.ok(agent)
-  agent.shutdown()
-  assert.deepEqual(logs, [['OpenTelemetry bridge enabled, but packages are missing. Not starting!']])
+  const api = bootstrap.initialize()
+
+  assert.equal(isOtelBridgeAvailable.callCount, 1)
+  assert.equal(
+    isOtelBridgeAvailable.args[0][0],
+    path.resolve(__dirname, '../../bootstrap.js'),
+    'should check for the bridge packages relative to the agent'
+  )
+  assert.deepEqual(
+    loggerMock.warn.args,
+    [['OpenTelemetry bridge enabled, but packages are missing. Not starting!']]
+  )
+  assert.equal(Agent.callCount, 0, 'should not create an agent')
+  assert.equal(api.constructor.name, 'Stub', 'should export the stub api')
 })

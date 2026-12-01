@@ -16,7 +16,7 @@ require('./lib/util/unwrapped-core')
 const HealthReporter = require('./lib/health-reporter.js')
 const NAMES = require('./lib/metrics/names.js')
 
-const { isMainThread } = require('node:worker_threads')
+const workerThreads = require('node:worker_threads')
 
 class Bootstrap {
   #agent
@@ -24,31 +24,79 @@ class Bootstrap {
 
   // State.
   #cache
+  #isMainThread
   #preAgentTime
   #pkgJSON
-  #configLoaderPath
 
   // Injected functions.
   #findStartupBlockers
   #isOtelBridgeAvailable
   #ProcessVersion
 
+  // Injected modules. These are loaded lazily, at the point of use, when
+  // not provided.
+  #Agent
+  #API
+  #configLoader
+  #securityAgent
+  #shimmer
+  #uninstrumented
+
+  /**
+   * Prepares the agent bootstrap process. Every dependency is optional and
+   * falls back to the agent's own implementation. The `configLoader`,
+   * `Agent`, `securityAgent`, `shimmer`, `uninstrumented`, and `API`
+   * defaults are not loaded until they are needed during initialization.
+   *
+   * @param {number} timeBeforeBootstrapStart The number of seconds the
+   * process had been running before the bootstrap process started. This is
+   * used to calculate startup timing metrics.
+   * @param {object} [deps] Optional dependencies.
+   * @param {object} [deps.cache] The object the public API instance is
+   * cached on. Defaults to `require.cache`.
+   * @param {boolean} [deps.isMainThread] Whether the agent is being loaded on
+   * the main thread. Defaults to the value provided by `node:worker_threads`.
+   * @param {AgentLogger} [deps.logger] The logger to use.
+   * @param {Function} [deps.findStartupBlockers] Function used to determine
+   * if the configuration prevents the agent from starting.
+   * @param {Function} [deps.isOtelBridgeAvailable] Function used to determine
+   * if the OpenTelemetry bridge packages are installed.
+   * @param {object} [deps.configLoader] Object whose `getOrCreateInstance`
+   * method returns the agent configuration.
+   * @param {Function} [deps.ProcessVersion] Class used to check the Node.js
+   * version of the running process.
+   * @param {Function} [deps.Agent] Class used to create the agent instance.
+   * @param {object} [deps.securityAgent] Object whose `start` method starts
+   * the security agent with the public API instance.
+   * @param {object} [deps.shimmer] Module used to register the agent's
+   * instrumentation.
+   * @param {object} [deps.uninstrumented] Module used to warn about modules
+   * that were loaded before the agent.
+   * @param {Function} [deps.API] Class used to create the public API instance
+   * when an agent is created.
+   */
   constructor(
     timeBeforeBootstrapStart,
     {
       cache = require.cache,
+      isMainThread = workerThreads.isMainThread,
       logger,
       findStartupBlockers,
       isOtelBridgeAvailable,
-      configLoaderPath,
-      ProcessVersion
+      configLoader,
+      ProcessVersion,
+      Agent,
+      securityAgent,
+      shimmer,
+      uninstrumented,
+      API
     } = {}
   ) {
     this.#preAgentTime = timeBeforeBootstrapStart
     this.#pkgJSON = require('./package.json')
-    this.#configLoaderPath = configLoaderPath ?? './lib/config/index.js'
 
     this.#cache = cache
+    this.#isMainThread = isMainThread
     this.#logger = logger ?? require('./lib/logger.js')
     this.#findStartupBlockers = findStartupBlockers ??
       require('./lib/config/find-startup-blockers.js')
@@ -56,6 +104,13 @@ class Bootstrap {
       require('./lib/otel/bridge-available.js').isOtelBridgeAvailable
     this.#ProcessVersion = ProcessVersion ??
       require('./lib/util/process-version.js')
+
+    this.#Agent = Agent
+    this.#configLoader = configLoader
+    this.#securityAgent = securityAgent
+    this.#shimmer = shimmer
+    this.#uninstrumented = uninstrumented
+    this.#API = API
 
     this.#logger.info(
       'Using New Relic for Node.js. Agent version: %s; Node version: %s.',
@@ -118,13 +173,14 @@ class Bootstrap {
       // The configuration loader is imported lazily during the bootstrap
       // process because it has a lot of side effects that are relied upon
       // for proper agent bootstrapping.
-      const config = require(this.#configLoaderPath).getOrCreateInstance()
+      const configLoader = this.#configLoader ?? require('./lib/config/index.js')
+      const config = configLoader.getOrCreateInstance()
 
       if (!config) {
         this.#logger.info('No configuration detected. Not starting.')
       } else if (!config.agent_enabled) {
         this.#logger.info('Module disabled in configuration. Not starting.')
-      } else if (!config.worker_threads.enabled && !isMainThread) {
+      } else if (!config.worker_threads.enabled && !this.#isMainThread) {
         this.#logger.warn(
           'New Relic for Node.js in worker_threads is not officially supported. Not starting! To bypass this, set `config.worker_threads.enabled` to true in configuration.'
         )
@@ -137,7 +193,7 @@ class Bootstrap {
           'OpenTelemetry bridge enabled, but packages are missing. Not starting!'
         )
       } else {
-        if (!isMainThread && config.worker_threads.enabled) {
+        if (!this.#isMainThread && config.worker_threads.enabled) {
           this.#logger.warn(
             'Attempting to load agent in worker thread. This is not officially supported. Use at your own risk.'
           )
@@ -176,7 +232,8 @@ class Bootstrap {
       })
 
       if (agent.config.security.agent.enabled) {
-        require('@newrelic/security-agent').start(api)
+        const securityAgent = this.#securityAgent ?? require('@newrelic/security-agent')
+        securityAgent.start(api)
       }
     }
 
@@ -193,13 +250,13 @@ class Bootstrap {
 
   #createAgent(config) {
     /* Only load the rest of the module if configuration is available and the
-   * configurator didn't throw.
-   *
-   * The agent must be a singleton, or else module loading will be patched
-   * multiple times, with undefined results. New Relic's instrumentation
-   * can't be enabled or disabled without an application restart.
-   */
-    const Agent = require('./lib/agent.js')
+     * configurator didn't throw.
+     *
+     * The agent must be a singleton, or else module loading will be patched
+     * multiple times, with undefined results. New Relic's instrumentation
+     * can't be enabled or disabled without an application restart.
+     */
+    const Agent = this.#Agent ?? require('./lib/agent.js')
     const agent = new Agent(config)
 
     if (config.logging.diagnostics) {
@@ -218,11 +275,11 @@ class Bootstrap {
       throw new Error(message)
     }
 
-    const shimmer = require('./lib/shimmer.js')
+    const shimmer = this.#shimmer ?? require('./lib/shimmer.js')
     shimmer.bootstrapInstrumentation(agent)
 
     // Check for already loaded modules and warn about them.
-    const uninstrumented = require('./lib/uninstrumented.js')
+    const uninstrumented = this.#uninstrumented ?? require('./lib/uninstrumented.js')
     uninstrumented.check(shimmer.registeredInstrumentations)
     shimmer.registerHooks(agent)
 
@@ -249,7 +306,7 @@ class Bootstrap {
 
   #initApi() {
     const API = this.#agent != null
-      ? require('./api.js')
+      ? this.#API ?? require('./api.js')
       : require('./stub_api.js')
     const api = new API(this.#agent)
     this.#cache.__NR_cache = api
@@ -350,10 +407,10 @@ class Bootstrap {
  * has been running prior to the agent bootstrap process starting. This is
  * used to calculate startup timing metrics.
  * @param {object} [deps] Optional dependencies.
- * @param {object} deps.cache Represents the module require cache. This is used
- * to determine if the agent has already been bootstrapped or not.
- * @param {AgentLogger} deps.logger Logger instance.
- * @param {Bootstrap} deps.BootstrapClass The `Bootstrap` class to use.
+ * @param {object} [deps.cache] Represents the module require cache. This is
+ * used to determine if the agent has already been bootstrapped or not.
+ * @param {AgentLogger} [deps.logger] Logger instance.
+ * @param {Bootstrap} [deps.BootstrapClass] The `Bootstrap` class to use.
  *
  * @returns {API} The public API instance.
  */

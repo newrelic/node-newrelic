@@ -15,4 +15,4 @@
 // process so that we can calculate bootstrap metrics as accurately as
 // possible.
 const timeBeforeBootstrapStart = process.uptime()
-module.exports = require('./bootstrap').loadAgent(timeBeforeBootstrapStart)
+module.exports = require('./bootstrap.js').loadAgent(timeBeforeBootstrapStart)
