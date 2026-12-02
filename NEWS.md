@@ -4,7 +4,11 @@
 
 * Added ability to store a list of OpenTelemetry Gen AI attributes from being truncated ([#4505](https://github.com/newrelic/node-newrelic/pull/4505)) ([0e7d01d](https://github.com/newrelic/node-newrelic/commit/0e7d01d413c107fe7624c9824c94ac657370954f))
 * Added support for some OpenTelemetry configuration options when `opentelemetry.enabled` is true ([#4501](https://github.com/newrelic/node-newrelic/pull/4501)) ([a0874ab](https://github.com/newrelic/node-newrelic/commit/a0874abe60c8e54c7c6f67e9045eac49108e674c))
-    * * If `config.opentelemetry.enabled` is `true`, the following OpenTelemetry environment variables will be applied to config:   * `OTEL_SERVICE_NAME` -> `config.app_name`   * `OTEL_LOG_LEVEL` -> `config.logging.level`   * `OTEL_SDK_DISABLED` -> `config.agent_enabled` * The OpenTelemetry environment variables have the same precedence level as New Relic environment variables. If the same value is set by both a New Relic environment variable (ex. NEW_RELIC_APP_NAME), the New Relic variable will take precedence.
+    * If `config.opentelemetry.enabled` is `true`, the following OpenTelemetry environment variables will be applied to config:   
+      * `OTEL_SERVICE_NAME` -> `config.app_name`   
+      * `OTEL_LOG_LEVEL` -> `config.logging.level`   
+      * `OTEL_SDK_DISABLED` -> `config.agent_enabled` 
+    * The OpenTelemetry environment variables have the same precedence level as New Relic environment variables. If the same value is set by both a New Relic environment variable (ex. NEW_RELIC_APP_NAME), the New Relic variable will take precedence.
 
 #### Bug fixes
 
