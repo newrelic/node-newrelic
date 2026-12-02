@@ -2,6 +2,24 @@
   "repository": "newrelic/node-newrelic",
   "entries": [
     {
+      "version": "14.14.0",
+      "changes": {
+        "security": [],
+        "bugfixes": [
+          "Handled an `apollo-server` request where a fragment does not return an operation",
+          "Used the bundled undici version for `SubscriberUsed` metrics instead of the Node.js major",
+          "Restored Redis MULTI/pipeline datastore instrumentation for @redis/client 6.4.0",
+          "Used the correct AWS partition when building ARNs for DynamoDB and Lambda",
+          "Added support for header tuples in `outgoingResponse.writeHead`",
+          "Reported unhandled outbound `http` request errors once on the external span"
+        ],
+        "features": [
+          "Added ability to store a list of OpenTelemetry Gen AI attributes from being truncated",
+          "Added support for some OpenTelemetry configuration options when `opentelemetry.enabled` is true"
+        ]
+      }
+    },
+    {
       "version": "14.13.0",
       "changes": {
         "security": [],
