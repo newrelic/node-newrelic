@@ -47,10 +47,6 @@
 * Reduced benchmark suite wall time ([#4494](https://github.com/newrelic/node-newrelic/pull/4494)) ([2352751](https://github.com/newrelic/node-newrelic/commit/23527516f0759ee41d93e9498816a345c67432c8))
 * Reduced response handling integration test time by sharing a certificate ([#4497](https://github.com/newrelic/node-newrelic/pull/4497)) ([d9f925b](https://github.com/newrelic/node-newrelic/commit/d9f925b8c0f5710e25a246c7b892cc00f5498c3d))
 
-#### Continuous integration
-
-* Add input option to run Lambda Layers, K8s init container, or both workflows in `release-lambda-init-containers.yml` ([#4499](https://github.com/newrelic/node-newrelic/pull/4499)) ([46acc58](https://github.com/newrelic/node-newrelic/commit/46acc586115801045c0a16951448f9fcee88b212))
-
 ### v14.13.0 (2026-11-16)
 
 #### Features
