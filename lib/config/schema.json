@@ -2632,6 +2632,7 @@
     },
     "virtual_machine": {
       "type": "object",
+      "description": "Settings for how the agent monitors the V8 virtual machine.",
       "properties": {
         "collect_metrics": {
           "type": "object",
@@ -2648,14 +2649,15 @@
     },
     "worker_threads": {
       "type": "object",
+      "description": "Settings for how the agent behaves in worker threads.",
       "properties": {
         "enabled": {
           "type": "boolean",
-          "default": false
+          "default": false,
+          "description": "When true, the agent starts in worker threads. By default the agent only starts on the main thread, and logs a warning and does not start when loaded in a worker thread. This default was introduced in v11.0.0 to reduce unnecessary overhead: in testing, traces and spans from worker threads were only useful when the work was entirely contained in the worker thread. Running the agent in worker threads is not officially supported."
         }
       },
-      "additionalProperties": true,
-      "description": "When enabled, it will allow loading of the agent in worker threads. In 11.0.0 we added code to prevent loading in worker threads to cut down on unnecessary overhead of the agent. We have found in testing that traces and spans were useless unless work was completely self contained in the worker thread."
+      "additionalProperties": true
     }
   }
 }
