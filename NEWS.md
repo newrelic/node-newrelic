@@ -18,8 +18,8 @@
 #### Performance improvements
 
 * Reduced per-request CPU in middleware done handler wrapping ([#4516](https://github.com/newrelic/node-newrelic/pull/4516)) ([1b4f6c0](https://github.com/newrelic/node-newrelic/commit/1b4f6c050cfdbeab5a6a4b9b68cb1f618008a4a8))
-* Skipped Buffer.byteLength in isValidLength when the string length decides ([#4523](https://github.com/newrelic/node-newrelic/pull/4523)) ([d819521](https://github.com/newrelic/node-newrelic/commit/d819521f93db4abb4b5f77055ef7d35c1cd1c547))
-* Stopped mongodb recorders from retaining cursors until the transaction ends ([#4517](https://github.com/newrelic/node-newrelic/pull/4517)) ([77d8d23](https://github.com/newrelic/node-newrelic/commit/77d8d23cca26a763df665276aec8f4156ecffdb1))
+* Skipped `Buffer.byteLength` in `isValidLength` when the string length decides ([#4523](https://github.com/newrelic/node-newrelic/pull/4523)) ([d819521](https://github.com/newrelic/node-newrelic/commit/d819521f93db4abb4b5f77055ef7d35c1cd1c547))
+* Stopped `mongodb` recorders from retaining cursors until the transaction ends ([#4517](https://github.com/newrelic/node-newrelic/pull/4517)) ([77d8d23](https://github.com/newrelic/node-newrelic/commit/77d8d23cca26a763df665276aec8f4156ecffdb1))
 
 #### Documentation
 
@@ -32,7 +32,7 @@
 * Aligned `ai_monitoring.enabled` deprecation notice with `plugins.native_metrics.enabled` ([#4495](https://github.com/newrelic/node-newrelic/pull/4495)) ([f083b00](https://github.com/newrelic/node-newrelic/commit/f083b0047a6bed38c476fe8a7d8697a9dd570a03))
 * Cleanup `q` and `elasticsearch` subscriber configs to accurately reflect instrumented range ([#4514](https://github.com/newrelic/node-newrelic/pull/4514)) ([b8d0bd9](https://github.com/newrelic/node-newrelic/commit/b8d0bd9e0995ffca061dc0b5820eb7419cd2add3))
     * Also fixed lint issues.
-* Deprecated NEW_RELIC_NATIVE_METRICS_ENABLED for new setting ([#4490](https://github.com/newrelic/node-newrelic/pull/4490)) ([210118f](https://github.com/newrelic/node-newrelic/commit/210118f203d7a30dd7bf75afa1bfe55220e06433))
+* Deprecated `NEW_RELIC_NATIVE_METRICS_ENABLED` for new setting ([#4490](https://github.com/newrelic/node-newrelic/pull/4490)) ([210118f](https://github.com/newrelic/node-newrelic/commit/210118f203d7a30dd7bf75afa1bfe55220e06433))
 
 #### Tests
 
