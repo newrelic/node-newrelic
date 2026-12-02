@@ -1,18 +1,18 @@
 {
-  "lastUpdated": "Tue Nov 24 2026 14:22:17 GMT-0500 (Eastern Standard Time)",
+  "lastUpdated": "Wed Dec 02 2026 15:09:30 GMT+0000 (Coordinated Universal Time)",
   "projectName": "New Relic Node Agent",
   "projectUrl": "https://github.com/newrelic/node-newrelic",
   "includeOptDeps": true,
   "optionalDependencies": {
-    "@datadog/pprof@5.20.1": {
+    "@datadog/pprof@5.21.0": {
       "name": "@datadog/pprof",
-      "version": "5.20.1",
+      "version": "5.21.0",
       "range": "^5.14.2",
       "licenses": "Apache-2.0",
       "repoUrl": "https://github.com/DataDog/pprof-nodejs",
-      "versionedRepoUrl": "https://github.com/DataDog/pprof-nodejs/tree/v5.20.1",
+      "versionedRepoUrl": "https://github.com/DataDog/pprof-nodejs/tree/v5.21.0",
       "licenseFile": "node_modules/@datadog/pprof/LICENSE",
-      "licenseUrl": "https://github.com/DataDog/pprof-nodejs/blob/v5.20.1/LICENSE",
+      "licenseUrl": "https://github.com/DataDog/pprof-nodejs/blob/v5.21.0/LICENSE",
       "licenseTextSource": "file",
       "publisher": "Google Inc."
     },
@@ -214,15 +214,15 @@
       "email": "nathan@tootallnate.net",
       "url": "http://n8.io/"
     },
-    "import-in-the-middle@3.6.0": {
+    "import-in-the-middle@3.7.0": {
       "name": "import-in-the-middle",
-      "version": "3.6.0",
+      "version": "3.7.0",
       "range": "^3.0.1",
       "licenses": "Apache-2.0",
       "repoUrl": "https://github.com/nodejs/import-in-the-middle",
-      "versionedRepoUrl": "https://github.com/nodejs/import-in-the-middle/tree/v3.6.0",
+      "versionedRepoUrl": "https://github.com/nodejs/import-in-the-middle/tree/v3.7.0",
       "licenseFile": "node_modules/import-in-the-middle/LICENSE",
-      "licenseUrl": "https://github.com/nodejs/import-in-the-middle/blob/v3.6.0/LICENSE",
+      "licenseUrl": "https://github.com/nodejs/import-in-the-middle/blob/v3.7.0/LICENSE",
       "licenseTextSource": "file",
       "publisher": "Bryan English",
       "email": "bryan.english@datadoghq.com"
@@ -309,28 +309,28 @@
     }
   },
   "devDependencies": {
-    "@aws-sdk/client-s3@3.1175.0": {
+    "@aws-sdk/client-s3@3.1179.0": {
       "name": "@aws-sdk/client-s3",
-      "version": "3.1175.0",
+      "version": "3.1179.0",
       "range": "^3.556.0",
       "licenses": "Apache-2.0",
       "repoUrl": "https://github.com/aws/aws-sdk-js-v3",
-      "versionedRepoUrl": "https://github.com/aws/aws-sdk-js-v3/tree/v3.1175.0",
+      "versionedRepoUrl": "https://github.com/aws/aws-sdk-js-v3/tree/v3.1179.0",
       "licenseFile": "node_modules/@aws-sdk/client-s3/LICENSE",
-      "licenseUrl": "https://github.com/aws/aws-sdk-js-v3/blob/v3.1175.0/LICENSE",
+      "licenseUrl": "https://github.com/aws/aws-sdk-js-v3/blob/v3.1179.0/LICENSE",
       "licenseTextSource": "file",
       "publisher": "AWS SDK for JavaScript Team",
       "url": "https://aws.amazon.com/sdk-for-javascript/"
     },
-    "@aws-sdk/s3-request-presigner@3.1175.0": {
+    "@aws-sdk/s3-request-presigner@3.1179.0": {
       "name": "@aws-sdk/s3-request-presigner",
-      "version": "3.1175.0",
+      "version": "3.1179.0",
       "range": "^3.556.0",
       "licenses": "Apache-2.0",
       "repoUrl": "https://github.com/aws/aws-sdk-js-v3",
-      "versionedRepoUrl": "https://github.com/aws/aws-sdk-js-v3/tree/v3.1175.0",
+      "versionedRepoUrl": "https://github.com/aws/aws-sdk-js-v3/tree/v3.1179.0",
       "licenseFile": "node_modules/@aws-sdk/s3-request-presigner/LICENSE",
-      "licenseUrl": "https://github.com/aws/aws-sdk-js-v3/blob/v3.1175.0/LICENSE",
+      "licenseUrl": "https://github.com/aws/aws-sdk-js-v3/blob/v3.1179.0/LICENSE",
       "licenseTextSource": "file",
       "publisher": "AWS SDK for JavaScript Team",
       "url": "https://aws.amazon.com/sdk-for-javascript/"
@@ -553,29 +553,29 @@
       "email": "maochenyan@gmail.com",
       "url": "https://github.com/stevemao"
     },
-    "eslint-plugin-jsdoc@65.5.1": {
+    "eslint-plugin-jsdoc@65.6.1": {
       "name": "eslint-plugin-jsdoc",
-      "version": "65.5.1",
+      "version": "65.6.1",
       "range": "^65.0.0",
       "licenses": "BSD-3-Clause",
       "repoUrl": "https://github.com/gajus/eslint-plugin-jsdoc",
-      "versionedRepoUrl": "https://github.com/gajus/eslint-plugin-jsdoc/tree/v65.5.1",
+      "versionedRepoUrl": "https://github.com/gajus/eslint-plugin-jsdoc/tree/v65.6.1",
       "licenseFile": "node_modules/eslint-plugin-jsdoc/LICENSE",
-      "licenseUrl": "https://github.com/gajus/eslint-plugin-jsdoc/blob/v65.5.1/LICENSE",
+      "licenseUrl": "https://github.com/gajus/eslint-plugin-jsdoc/blob/v65.6.1/LICENSE",
       "licenseTextSource": "file",
       "publisher": "Gajus Kuizinas",
       "email": "gajus@gajus.com",
       "url": "http://gajus.com"
     },
-    "eslint@10.15.0": {
+    "eslint@10.16.0": {
       "name": "eslint",
-      "version": "10.15.0",
+      "version": "10.16.0",
       "range": "^10.12.0",
       "licenses": "MIT",
       "repoUrl": "https://github.com/eslint/eslint",
-      "versionedRepoUrl": "https://github.com/eslint/eslint/tree/v10.15.0",
+      "versionedRepoUrl": "https://github.com/eslint/eslint/tree/v10.16.0",
       "licenseFile": "node_modules/eslint/LICENSE",
-      "licenseUrl": "https://github.com/eslint/eslint/blob/v10.15.0/LICENSE",
+      "licenseUrl": "https://github.com/eslint/eslint/blob/v10.16.0/LICENSE",
       "licenseTextSource": "file",
       "publisher": "Nicholas C. Zakas",
       "email": "nicholas+npm@nczconsulting.com"
@@ -643,15 +643,15 @@
       "publisher": "Michael Mathews",
       "email": "micmath@gmail.com"
     },
-    "lint-staged@17.6.1": {
+    "lint-staged@17.6.3": {
       "name": "lint-staged",
-      "version": "17.6.1",
+      "version": "17.6.3",
       "range": "^17.1.0",
       "licenses": "MIT",
       "repoUrl": "https://github.com/lint-staged/lint-staged",
-      "versionedRepoUrl": "https://github.com/lint-staged/lint-staged/tree/v17.6.1",
+      "versionedRepoUrl": "https://github.com/lint-staged/lint-staged/tree/v17.6.3",
       "licenseFile": "node_modules/lint-staged/LICENSE",
-      "licenseUrl": "https://github.com/lint-staged/lint-staged/blob/v17.6.1/LICENSE",
+      "licenseUrl": "https://github.com/lint-staged/lint-staged/blob/v17.6.3/LICENSE",
       "licenseTextSource": "file",
       "publisher": "Andrey Okonetchnikov",
       "email": "andrey@okonet.ru"
