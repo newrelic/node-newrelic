@@ -17,9 +17,9 @@
 
 #### Performance improvements
 
-* Reduced per-request CPU in middleware done handler wrapping ([#4516](https://github.com/newrelic/node-newrelic/pull/4516)) ([1b4f6c0](https://github.com/newrelic/node-newrelic/commit/1b4f6c050cfdbeab5a6a4b9b68cb1f618008a4a8))
-* Skipped `Buffer.byteLength` in `isValidLength` when the string length decides ([#4523](https://github.com/newrelic/node-newrelic/pull/4523)) ([d819521](https://github.com/newrelic/node-newrelic/commit/d819521f93db4abb4b5f77055ef7d35c1cd1c547))
-* Stopped `mongodb` recorders from retaining cursors until the transaction ends ([#4517](https://github.com/newrelic/node-newrelic/pull/4517)) ([77d8d23](https://github.com/newrelic/node-newrelic/commit/77d8d23cca26a763df665276aec8f4156ecffdb1))
+* Reduced per-request CPU in middleware done handler wrapping [billouboq](https://github.com/billouboq) ([#4516](https://github.com/newrelic/node-newrelic/pull/4516)) ([1b4f6c0](https://github.com/newrelic/node-newrelic/commit/1b4f6c050cfdbeab5a6a4b9b68cb1f618008a4a8))
+* Skipped `Buffer.byteLength` in `isValidLength` when the string length decides [billouboq](https://github.com/billouboq) ([#4523](https://github.com/newrelic/node-newrelic/pull/4523)) ([d819521](https://github.com/newrelic/node-newrelic/commit/d819521f93db4abb4b5f77055ef7d35c1cd1c547))
+* Stopped `mongodb` recorders from retaining cursors until the transaction ends [billouboq](https://github.com/billouboq) ([#4517](https://github.com/newrelic/node-newrelic/pull/4517)) ([77d8d23](https://github.com/newrelic/node-newrelic/commit/77d8d23cca26a763df665276aec8f4156ecffdb1))
 
 #### Documentation
 
