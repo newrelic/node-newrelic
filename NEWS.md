@@ -1,3 +1,53 @@
+### v14.14.0 (2026-12-02)
+
+#### Features
+
+* Added ability to store a list of OpenTelemetry Gen AI attributes from being truncated ([#4505](https://github.com/newrelic/node-newrelic/pull/4505)) ([0e7d01d](https://github.com/newrelic/node-newrelic/commit/0e7d01d413c107fe7624c9824c94ac657370954f))
+* Added support for some OpenTelemetry configuration options when `opentelemetry.enabled` is true ([#4501](https://github.com/newrelic/node-newrelic/pull/4501)) ([a0874ab](https://github.com/newrelic/node-newrelic/commit/a0874abe60c8e54c7c6f67e9045eac49108e674c))
+    * * If `config.opentelemetry.enabled` is `true`, the following OpenTelemetry environment variables will be applied to config:   * `OTEL_SERVICE_NAME` -> `config.app_name`   * `OTEL_LOG_LEVEL` -> `config.logging.level`   * `OTEL_SDK_DISABLED` -> `config.agent_enabled` * The OpenTelemetry environment variables have the same precedence level as New Relic environment variables. If the same value is set by both a New Relic environment variable (ex. NEW_RELIC_APP_NAME), the New Relic variable will take precedence.
+
+#### Bug fixes
+
+* Added support for header tuples in `outgoingResponse.writeHead` ([#4504](https://github.com/newrelic/node-newrelic/pull/4504)) ([ed90b3d](https://github.com/newrelic/node-newrelic/commit/ed90b3d86eca1342a1659bf70628881eb70ddb0f))
+* Handled an `apollo-server` request where a fragment does not return an operation ([#4525](https://github.com/newrelic/node-newrelic/pull/4525)) ([bd866aa](https://github.com/newrelic/node-newrelic/commit/bd866aa22eef59d2b31b63b74d3a96ed8f8de87e))
+* Reported unhandled outbound `http` request errors once on the external span ([#4484](https://github.com/newrelic/node-newrelic/pull/4484)) ([e76cacc](https://github.com/newrelic/node-newrelic/commit/e76cacc9b0992448fae04feefaead450a03c9eac))
+* Restored Redis MULTI/pipeline datastore instrumentation for @redis/client 6.4.0 ([#4510](https://github.com/newrelic/node-newrelic/pull/4510)) ([2446f75](https://github.com/newrelic/node-newrelic/commit/2446f758b7074373aedfd33dfd84262983376bc8))
+* Used the bundled undici version for `SubscriberUsed` metrics instead of the Node.js major ([#4512](https://github.com/newrelic/node-newrelic/pull/4512)) ([6561d6b](https://github.com/newrelic/node-newrelic/commit/6561d6b1288462ba35ce6d0c1ab9f4320b13dd2f))
+* Used the correct AWS partition when building ARNs for DynamoDB and Lambda ([#4491](https://github.com/newrelic/node-newrelic/pull/4491)) ([f644a09](https://github.com/newrelic/node-newrelic/commit/f644a09b5c00428713b16e9591c101b5cea947f9))
+
+#### Performance improvements
+
+* Reduced per-request CPU in middleware done handler wrapping ([#4516](https://github.com/newrelic/node-newrelic/pull/4516)) ([1b4f6c0](https://github.com/newrelic/node-newrelic/commit/1b4f6c050cfdbeab5a6a4b9b68cb1f618008a4a8))
+* Skipped Buffer.byteLength in isValidLength when the string length decides ([#4523](https://github.com/newrelic/node-newrelic/pull/4523)) ([d819521](https://github.com/newrelic/node-newrelic/commit/d819521f93db4abb4b5f77055ef7d35c1cd1c547))
+* Stopped mongodb recorders from retaining cursors until the transaction ends ([#4517](https://github.com/newrelic/node-newrelic/pull/4517)) ([77d8d23](https://github.com/newrelic/node-newrelic/commit/77d8d23cca26a763df665276aec8f4156ecffdb1))
+
+#### Documentation
+
+* Removed 'External Modules' section in README ([#4522](https://github.com/newrelic/node-newrelic/pull/4522)) ([57b855c](https://github.com/newrelic/node-newrelic/commit/57b855c4cb1719a3a8ffb56b822417fd940f8d83))
+* Updated `virtual-machine` and `worker-threads` config schema descriptions ([#4521](https://github.com/newrelic/node-newrelic/pull/4521)) ([6e8272e](https://github.com/newrelic/node-newrelic/commit/6e8272ef87eaacabdfab29d6abb0fcf1fa285f91))
+* Updated agent_control and api config schema descriptions ([#4513](https://github.com/newrelic/node-newrelic/pull/4513)) ([460e87f](https://github.com/newrelic/node-newrelic/commit/460e87fbb831e06a1e09ab934602a9790a3642ee))
+* Updated compatibility report ([#4493](https://github.com/newrelic/node-newrelic/pull/4493)) ([0a663b8](https://github.com/newrelic/node-newrelic/commit/0a663b82b3222c096e203f9d7ce202d043db0611))
+
+#### Miscellaneous chores
+
+* Aligned `ai_monitoring.enabled` deprecation notice with `plugins.native_metrics.enabled` ([#4495](https://github.com/newrelic/node-newrelic/pull/4495)) ([f083b00](https://github.com/newrelic/node-newrelic/commit/f083b0047a6bed38c476fe8a7d8697a9dd570a03))
+* Cleanup `q` and `elasticsearch` subscriber configs to accurately reflect instrumented range ([#4514](https://github.com/newrelic/node-newrelic/pull/4514)) ([b8d0bd9](https://github.com/newrelic/node-newrelic/commit/b8d0bd9e0995ffca061dc0b5820eb7419cd2add3))
+    * Also fixed lint issues.
+* Deprecated NEW_RELIC_NATIVE_METRICS_ENABLED for new setting ([#4490](https://github.com/newrelic/node-newrelic/pull/4490)) ([210118f](https://github.com/newrelic/node-newrelic/commit/210118f203d7a30dd7bf75afa1bfe55220e06433))
+
+#### Tests
+
+* Added a script that checks for circular deps. It will run weekly as a Github action ([#4515](https://github.com/newrelic/node-newrelic/pull/4515)) ([7272bd8](https://github.com/newrelic/node-newrelic/commit/7272bd8181600627ad49fd9e730ba2bc54233eae))
+* Changed configuration to disable virtual machine metrics for 2 suites ([#4498](https://github.com/newrelic/node-newrelic/pull/4498)) ([2504cae](https://github.com/newrelic/node-newrelic/commit/2504cae92d3eb1667190654829cfb90646e4cd1e))
+* Fixed test reporter totals to use the run-wide summary ([#4506](https://github.com/newrelic/node-newrelic/pull/4506)) ([5288d35](https://github.com/newrelic/node-newrelic/commit/5288d35e1d2aaa40c2e8c8bf3c8c7369b907081b))
+* Moved `lib/config` unit tests to `test/unit/lib/config` ([#4500](https://github.com/newrelic/node-newrelic/pull/4500)) ([823fa59](https://github.com/newrelic/node-newrelic/commit/823fa5929f1106d4196719342a7b6ef68478d69d))
+* Reduced benchmark suite wall time ([#4494](https://github.com/newrelic/node-newrelic/pull/4494)) ([2352751](https://github.com/newrelic/node-newrelic/commit/23527516f0759ee41d93e9498816a345c67432c8))
+* Reduced response handling integration test time by sharing a certificate ([#4497](https://github.com/newrelic/node-newrelic/pull/4497)) ([d9f925b](https://github.com/newrelic/node-newrelic/commit/d9f925b8c0f5710e25a246c7b892cc00f5498c3d))
+
+#### Continuous integration
+
+* Add input option to run Lambda Layers, K8s init container, or both workflows in `release-lambda-init-containers.yml` ([#4499](https://github.com/newrelic/node-newrelic/pull/4499)) ([46acc58](https://github.com/newrelic/node-newrelic/commit/46acc586115801045c0a16951448f9fcee88b212))
+
 ### v14.13.0 (2026-11-16)
 
 #### Features
