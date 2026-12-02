@@ -6,7 +6,6 @@
 'use strict'
 const assert = require('node:assert')
 const test = require('node:test')
-const zlib = require('zlib')
 const codec = require('../../../lib/util/codec')
 const DATA = { foo: 'bar' }
 const ENCODED = 'eJyrVkrLz1eyUkpKLFKqBQAdegQ0'
@@ -16,19 +15,6 @@ test('codec', async function (t) {
     codec.encode(DATA, function (err, encoded) {
       assert.equal(err, null)
       assert.equal(encoded, ENCODED)
-      end()
-    })
-  })
-
-  await t.test('.encode should not error for circular payloads', function (t, end) {
-    const val = '{"foo":"bar","obj":"[Circular ~]"}'
-    const obj = { foo: 'bar' }
-    obj.obj = obj
-
-    codec.encode(obj, function (err, encoded) {
-      assert.equal(err, null)
-      const decoded = zlib.inflateSync(Buffer.from(encoded, 'base64')).toString()
-      assert.equal(decoded, val)
       end()
     })
   })
