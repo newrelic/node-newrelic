@@ -506,6 +506,8 @@ API.prototype.recordLogEvent = function recordLogEvent(logEvent = {}) {
   // If they don't pass a logEvent object, or it doesn't have the
   // required `message` key, bail out.
   if (typeof logEvent !== 'object' || logEvent.message === undefined) {
+    // `logEvent` failed the shape check above, so it's raw, unvalidated
+    // caller input -- it could be anything, including a circular object.
     logger.warn(
       'recordLogEvent requires an object with a `message` attribute for its single argument, got %s (%s)',
       stringify(logEvent),
@@ -1277,6 +1279,8 @@ API.prototype.recordCustomEvent = function recordCustomEvent(eventType, attribut
   let fail = false
 
   if (!eventType || typeof eventType !== 'string') {
+    // `eventType` failed the string check above, so it could be anything
+    // the caller passed in, including a circular object.
     logger.warn(
       'recordCustomEvent requires a string for its first argument, got %s (%s)',
       stringify(eventType),
@@ -1302,6 +1306,8 @@ API.prototype.recordCustomEvent = function recordCustomEvent(eventType, attribut
   // an object, or if it is an object but is actually an array, log a
   // warning and set the fail bit.
   if (isSimpleObject(attributes) === false) {
+    // `attributes` failed the isSimpleObject check above, so it's raw,
+    // unvalidated caller input -- may contain a circular reference.
     logger.warn(
       'recordCustomEvent requires an object for its second argument, got %s (%s)',
       stringify(attributes),

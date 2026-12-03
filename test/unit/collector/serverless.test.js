@@ -165,6 +165,16 @@ test('ServerlessCollector API', async (t) => {
       assert.equal(Object.keys(api.payload).length, 0)
     })
 
+    await t.test('should be able to handle a bigint', (t) => {
+      const { api } = t.nr
+      api.payload = { metric_data: [{ big: 1729n }] }
+
+      api.flushPayloadSync()
+
+      const decoded = JSON.parse(zlib.gunzipSync(Buffer.from(t.nr.outData[2], 'base64')))
+      assert.deepStrictEqual(decoded.data.metric_data, [{ big: '1729' }])
+    })
+
     await t.test('includes OTEL metrics as otlp_payload when the metrics API is present', async (t) => {
       const { api, agent } = t.nr
       // Stand in for the OTEL metrics signal attached by lib/otel/setup.js.
@@ -196,58 +206,20 @@ test('ServerlessCollector API', async (t) => {
       assert.strictEqual(decoded.data.otlp_payload, undefined)
       assert.deepStrictEqual(decoded.data.metric_data, [1, 2, 3])
     })
-  })
 
-  await t.test('#flushPayload', async (t) => {
-    t.beforeEach(async (ctx) => {
-      await beforeEach(ctx)
-
-      ctx.nr.writeSync = fs.writeFileSync
-      ctx.nr.outFile = null
-      ctx.nr.outData = null
-      fs.writeFileSync = (dest, payload) => {
-        ctx.nr.outFile = dest
-        ctx.nr.outData = JSON.parse(payload)
-        ctx.nr.writeSync(dest, payload)
-      }
-    })
-    t.afterEach((ctx) => {
-      afterEach(ctx)
-      fs.writeFileSync = ctx.nr.writeSync
-    })
-
-    await t.test('compresses full payload and writes formatted to stdout', (t, end) => {
-      const { api } = t.nr
-      api.payload = { type: 'test payload' }
-      api.flushPayload(() => {
-        const { outFile, outData } = t.nr
-        assert.equal(outFile, '/dev/null')
-        assert.equal(Array.isArray(outData), true)
-        assert.equal(outData[0], 1)
-        assert.equal(outData[1], 'NR_LAMBDA_MONITORING')
-        assert.equal(typeof outData[2], 'string')
-        end()
-      })
-    })
-
-    await t.test('handles very large payload and writes formatted to stdout', (t, end) => {
+    await t.test('handles very large payload and writes formatted to stdout', (t) => {
       const { api } = t.nr
       api.payload = { type: 'test payload' }
       for (let i = 0; i < 4096; i += 1) {
         api.payload[`customMetric${i}`] = Math.floor(Math.random() * 100_000)
       }
 
-      api.flushPayload(() => {
-        const { outData } = t.nr
-        const buf = Buffer.from(outData[2], 'base64')
-        zlib.gunzip(buf, (error, unpacked) => {
-          assert.equal(error, undefined)
-          const payload = JSON.parse(unpacked)
-          assert.notEqual(payload.data, undefined)
-          assert.equal(Object.keys(payload.data).length > 4000, true)
-          end()
-        })
-      })
+      api.flushPayloadSync()
+
+      const { outData } = t.nr
+      const payload = JSON.parse(zlib.gunzipSync(Buffer.from(outData[2], 'base64')))
+      assert.notEqual(payload.data, undefined)
+      assert.equal(Object.keys(payload.data).length > 4000, true)
     })
   })
 })
@@ -301,35 +273,29 @@ test('ServerlessCollector with output to custom pipe', async (t) => {
     await fs.promises.unlink(ctx.nr.destPath)
   })
 
-  await t.test('compresses full payload and writes formatted to stdout', (t, end) => {
+  await t.test('compresses full payload and writes formatted to stdout', (t) => {
     const { api } = t.nr
     api.payload = { type: 'test payload' }
-    api.flushPayload(() => {
-      const { outData } = t.nr
-      assert.equal(Array.isArray(outData), true)
-      assert.equal(outData[0], 1)
-      assert.equal(outData[1], 'NR_LAMBDA_MONITORING')
-      assert.equal(typeof outData[2], 'string')
-      end()
-    })
+    api.flushPayloadSync()
+
+    const { outData } = t.nr
+    assert.equal(Array.isArray(outData), true)
+    assert.equal(outData[0], 1)
+    assert.equal(outData[1], 'NR_LAMBDA_MONITORING')
+    assert.equal(typeof outData[2], 'string')
   })
 
-  await t.test('handles very large payload and writes formatted to stdout', (t, end) => {
+  await t.test('handles very large payload and writes formatted to stdout', (t) => {
     const { api } = t.nr
     for (let i = 0; i < 4096; i += 1) {
       api.payload[`customMetric${i}`] = Math.floor(Math.random() * 100_000)
     }
 
-    api.flushPayload(() => {
-      const { outData } = t.nr
-      const buf = Buffer.from(outData[2], 'base64')
-      zlib.gunzip(buf, (error, unpacked) => {
-        assert.equal(error, undefined)
-        const payload = JSON.parse(unpacked)
-        assert.notEqual(payload.data, undefined)
-        assert.equal(Object.keys(payload.data).length > 4000, true, 'expected to be > 4000')
-        end()
-      })
-    })
+    api.flushPayloadSync()
+
+    const { outData } = t.nr
+    const payload = JSON.parse(zlib.gunzipSync(Buffer.from(outData[2], 'base64')))
+    assert.notEqual(payload.data, undefined)
+    assert.equal(Object.keys(payload.data).length > 4000, true, 'expected to be > 4000')
   })
 })
