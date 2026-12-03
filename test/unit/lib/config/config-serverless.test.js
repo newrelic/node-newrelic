@@ -529,3 +529,38 @@ test('when distributed_tracing manually set in serverless_mode', async (t) => {
     assert.doesNotThrow(idempotentEnv.bind(idempotentEnv, env, () => {}))
   })
 })
+
+test('application_logging in serverless_mode', async (t) => {
+  function assertAllDisabled(config) {
+    assert.equal(config.application_logging.enabled, false)
+  }
+
+  await t.test('is disabled by default', () => {
+    assertAllDisabled(Config.initialize({ serverless_mode: { enabled: true } }))
+  })
+
+  await t.test('is disabled when explicitly enabled via config', () => {
+    const config = Config.initialize({
+      serverless_mode: { enabled: true },
+      application_logging: { enabled: true }
+    })
+    assertAllDisabled(config)
+  })
+
+  await t.test('is disabled when explicitly enabled via environment', (t, end) => {
+    const env = {
+      NEW_RELIC_SERVERLESS_MODE_ENABLED: 'true',
+      NEW_RELIC_APPLICATION_LOGGING_ENABLED: 'true'
+    }
+    idempotentEnv(env, () => {
+      assertAllDisabled(Config.initialize({}))
+      end()
+    })
+  })
+
+  await t.test('is not changed when serverless_mode is disabled', () => {
+    const config = Config.initialize({ serverless_mode: { enabled: false } })
+    assert.equal(config.application_logging.enabled, true)
+    assert.equal(config.application_logging.forwarding.enabled, true)
+  })
+})

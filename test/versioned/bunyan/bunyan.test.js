@@ -49,6 +49,21 @@ test('logging enabled/disabled', async (t) => {
     )
   })
 
+  await t.test('logging disabled in serverless mode even when explicitly enabled', (t) => {
+    setup(t.nr, {
+      serverless_mode: { enabled: true },
+      application_logging: { enabled: true, forwarding: { enabled: true }, metrics: { enabled: true } }
+    })
+    const { agent, bunyan } = t.nr
+    const stream = makeSink()
+    const logger = bunyan.createLogger({ name: 'test-logger', stream })
+
+    logStuff({ logger, helper, agent })
+
+    assert.deepEqual(agent.logs.getEvents(), [], 'should not add any logs to log aggregator')
+    assert.equal(agent.metrics.getMetric(LOGGING.LIBS.BUNYAN), undefined)
+  })
+
   await t.test('should log tracking metrics', function(t) {
     setup(t.nr, { application_logging: { enabled: true } })
     const { agent, bunyan } = t.nr

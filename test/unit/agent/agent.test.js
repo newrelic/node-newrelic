@@ -324,6 +324,23 @@ test('#harvesters.start not should start profiling aggregator when serverless_mo
   assert.equal(agent.profilingData.sendTimer, null)
 })
 
+test('log aggregator is disabled when serverless_mode is enabled', (t) => {
+  const agent = helper.loadMockedAgent({
+    serverless_mode: { enabled: true },
+    application_logging: {
+      enabled: true,
+      forwarding: { enabled: true },
+      metrics: { enabled: true },
+      local_decorating: { enabled: true }
+    }
+  }, false)
+  t.after(() => {
+    helper.unloadAgent(agent)
+  })
+
+  assert.equal(agent.logs.enabled, false)
+})
+
 test('#onConnect should reconfigure all the aggregators', (t, end) => {
   const EXPECTED_AGG_COUNT = 10
   const agent = helper.loadMockedAgent(null, false)

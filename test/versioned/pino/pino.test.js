@@ -71,6 +71,21 @@ test('logging disabled', async (t) => {
   )
 })
 
+test('logging disabled in serverless mode even when explicitly enabled', (t) => {
+  setup(t.nr, {
+    serverless_mode: { enabled: true },
+    application_logging: { enabled: true, forwarding: { enabled: true }, metrics: { enabled: true } }
+  })
+  const { agent, pino, sink } = t.nr
+
+  const logger = pino({ level: 'info' }, sink)
+  logger.info('serverless log')
+  assert.equal(t.nr.logs[0].msg, 'serverless log', 'msg should not change')
+  assert.equal(t.nr.logs[0]['entity.name'], undefined, 'should not decorate log line')
+  assert.deepEqual(agent.logs.getEvents(), [], 'should not add any logs to log aggregator')
+  assert.equal(agent.metrics.getMetric(LOGGING.LIBS.PINO), undefined)
+})
+
 test('logging enabled', (t) => {
   setup(t.nr, { application_logging: { enabled: true } })
   const { agent, pino, sink } = t.nr
