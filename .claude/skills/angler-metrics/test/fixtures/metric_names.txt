@@ -1,0 +1,19 @@
+// Some other agent
+Supportability/Other/Thing
+
+// Node.js instrumented module metrics (i.e. through `node:diagnostics_channel`)
+Supportability/Features/Instrumentation/SubscriberUsed/fastify
+Supportability/Features/Instrumentation/SubscriberUsed/fastify/3
+Supportability/Features/Instrumentation/SubscriberUsed/pg
+Supportability/Features/Instrumentation/SubscriberUsed/pg/7
+Supportability/Features/Instrumentation/SubscriberUsed/pg/8
+// `router` packages are part of `express`
+Supportability/Features/Instrumentation/SubscriberUsed/router
+Supportability/Features/Instrumentation/SubscriberUsed/router/2
+Supportability/Features/Instrumentation/SubscriberUsed/undici
+Supportability/Features/Instrumentation/SubscriberUsed/undici/4
+Supportability/Features/Instrumentation/SubscriberUsed/notasubscriber
+Supportability/Features/Instrumentation/SubscriberUsed/notasubscriber/1
+
+// Node.js module required metrics (e.g. `require('amqplib')`)
+Supportability/Features/Instrumentation/OnRequire/amqplib
