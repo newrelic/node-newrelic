@@ -2520,45 +2520,55 @@
     },
     "url_obfuscation": {
       "type": "object",
+      "description": "Settings for obfuscating URL paths. When enabled, the agent applies the configured regular expression to the paths of incoming and outgoing HTTP requests before they are recorded on transactions, transaction traces, error events, external segments,\nand spans.",
       "properties": {
         "enabled": {
           "type": "boolean",
           "default": false,
-          "description": "Toggles whether to obfuscate URL parameters"
+          "description": "Toggles redaction for URLs."
         },
         "regex": {
           "type": "object",
+          "description": "The regular expression, flags, and replacement value used to obfuscate URLs.",
           "properties": {
-            "pattern": {
-              "x-newrelic-coerce": "regex",
-              "type": "string",
-              "description": "Must be a valid regular expression.",
-              "default": null
-            },
             "flags": {
               "type": "string",
               "default": "",
-              "description": "A string containing RegEx flags to use when matching URL parameters"
+              "description": "A string containing RegEx flags to use when matching URLs. Without the `g` flag, only the first match in a URL is replaced."
+            },
+            "pattern": {
+              "x-newrelic-coerce": "regex",
+              "type": "string",
+              "default": null,
+              "description": "A regular expression to match against URLs. If the pattern is invalid, a warning is logged and URLs are left intact."
             },
             "replacement": {
               "type": "string",
               "default": "",
-              "description": "A string containing a replacement value for URL parameters can contain references to capture groups in the pattern"
+              "description": "The value that replaces each match in a URL. It can contain references to capture groups in the pattern (e.g. `$1`)."
             }
           },
           "additionalProperties": true
         }
       },
-      "additionalProperties": true,
-      "description": "Obfuscates URL parameters for outgoing and incoming requests for distributed tracing attributes - both transaction and span attributes for transaction trace transaction details"
+      "additionalProperties": true
     },
     "utilization": {
       "type": "object",
+      "description": "Configure how the agent detects host and cloud environment information to accurately calculate your utilization-based pricing.",
       "properties": {
+        "billing_hostname": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null,
+          "description": "The provided configured server name."
+        },
         "detect_aws": {
           "type": "boolean",
           "default": true,
-          "description": "This flag dictates whether the agent attempts to reach out to AWS to get info about the vm the process is running on."
+          "description": "This flag dictates whether the agent attempts to reach out to AWS to get info about the virtual machine the process is running on."
         },
         "detect_pcf": {
           "type": "boolean",
@@ -2568,7 +2578,7 @@
         "detect_azure": {
           "type": "boolean",
           "default": true,
-          "description": "This flag dictates whether the agent attempts to reach out to Azure to get info about the vm the process is running on."
+          "description": "This flag dictates whether the agent attempts to reach out to Azure to get info about the virtual machine the process is running on."
         },
         "detect_azurefunction": {
           "type": "boolean",
@@ -2583,27 +2593,12 @@
         "detect_gcp": {
           "type": "boolean",
           "default": true,
-          "description": "This flag dictates whether the agent attempts to reach out to GCP to get info about the vm the process is running on."
+          "description": "This flag dictates whether the agent attempts to reach out to GCP to get info about the virtual machine the process is running on."
         },
         "detect_kubernetes": {
           "type": "boolean",
           "default": true,
           "description": "This flag dictates whether the agent attempts to reach out to Kubernetes to get info about the container the process is running on."
-        },
-        "logical_processors": {
-          "type": "number",
-          "default": null
-        },
-        "billing_hostname": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "default": null
-        },
-        "total_ram_mib": {
-          "type": "integer",
-          "default": null
         },
         "gcp_use_instance_as_host": {
           "type": "boolean",
@@ -2625,10 +2620,19 @@
             }
           },
           "additionalProperties": true
+        },
+        "logical_processors": {
+          "type": "number",
+          "default": null,
+          "description": "The total number of hyper-threaded execution contexts available on the host. Will be set to `null` if it cannot be gathered."
+        },
+        "total_ram_mib": {
+          "type": "integer",
+          "default": null,
+          "description": "Total memory available to the host, in mebibytes (1024 squared or 1,048,576 bytes). Will be set to `null` if it cannot be gathered."
         }
       },
-      "additionalProperties": true,
-      "description": "Options regarding collecting system information. Used for system utilization based pricing scheme."
+      "additionalProperties": true
     },
     "virtual_machine": {
       "type": "object",
