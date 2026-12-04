@@ -271,9 +271,10 @@
     "url": "https://github.com/newrelic/node-newrelic.git"
   },
   "files": [
-    "index.js",
+    "bootstrap.js",
     "api.js",
     "cli/",
+    "index.js",
     "stub_api.js",
     "newrelic.js",
     "load-externals.js",
