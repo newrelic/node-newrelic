@@ -120,13 +120,18 @@ test('configures global provider after agent start', async (t) => {
     'should log that bootstrapping resumes once agent connect finishes'
   )
   const provider = require('@opentelemetry/api').metrics.getMeterProvider()
-  t.assert.deepEqual(provider._sharedState.resource.attributes, {
-    'entity.guid': 'guid-123456',
-    'tags.accountId': '1',
-    'tags.account': 'Test Account',
-    appName: 'test-app',
-    licenseKey: 'license-123456'
-  })
+  t.assert.deepEqual(
+    provider._sharedState.resource.attributes,
+    {
+      'entity.guid': 'guid-123456',
+      'instrumentation.provider': 'apm',
+      'tags.accountId': '1',
+      'tags.account': 'Test Account',
+      appName: 'test-app',
+      licenseKey: 'license-123456'
+    },
+    'expected resource attributes are added'
+  )
 })
 
 test('logs warning and uses defaults when export_interval <= export_timeout', async (t) => {

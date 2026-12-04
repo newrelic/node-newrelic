@@ -69,7 +69,7 @@ test.afterEach(() => {
 })
 
 test('sends metrics through HTTP proxy', { timeout: 5_000 }, async (t) => {
-  t.plan(26)
+  t.plan(28)
 
   const { agent, dataTracker, otelServer, proxyServer } = await buildServers()
   t.after(async () => {
@@ -120,8 +120,10 @@ test('sends metrics through HTTP proxy', { timeout: 5_000 }, async (t) => {
   let resource = payload.resourceMetrics[0].resource
   t.assert.equal(resource.attributes[0].key, 'entity.guid')
   t.assert.deepEqual(resource.attributes[0].value, { stringValue: 'guid-123456' })
-  t.assert.equal(resource.attributes[1].key, 'licenseKey')
-  t.assert.deepEqual(resource.attributes[1].value, { stringValue: 'license-123456' })
+  t.assert.equal(resource.attributes[1].key, 'instrumentation.provider')
+  t.assert.deepEqual(resource.attributes[1].value, { stringValue: 'apm' })
+  t.assert.equal(resource.attributes[2].key, 'licenseKey')
+  t.assert.deepEqual(resource.attributes[2].value, { stringValue: 'license-123456' })
 
   const found = payload.resourceMetrics[0].scopeMetrics[0].metrics
   t.assert.equal(Array.isArray(found), true)
