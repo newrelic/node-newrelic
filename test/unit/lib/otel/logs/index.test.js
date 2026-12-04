@@ -327,6 +327,23 @@ test('preserves an event.name attribute when the log record has no eventName', (
   assert.equal(logData['event.name'], 'from.attributes')
 })
 
+test('does not register a logger provider in serverless mode', (t) => {
+  const { agent, logger } = t.nr
+  helper.unloadAgent(agent)
+  const serverlessAgent = helper.loadMockedAgent({
+    serverless_mode: { enabled: true },
+    application_logging: { enabled: true }
+  })
+  t.nr.agent = serverlessAgent
+
+  const signal = new SetupLogs({ agent: serverlessAgent, logger })
+  assert.ok(signal)
+
+  assert.ok(logger.info.calledWith('application logging disabled, skipping otel logs setup'))
+  assert.equal(serverlessAgent.metrics.getMetric(DISABLED_METRIC).callCount, 1)
+  assert.equal(otelApi.logs.getLogger('test-lib').enabled(), false)
+})
+
 test('teardown disables the global logger provider', (t) => {
   const { agent, logger } = t.nr
   const signal = new SetupLogs({ agent, logger })

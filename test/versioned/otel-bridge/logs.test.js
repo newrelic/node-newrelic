@@ -22,7 +22,7 @@ const { registerInstrumentations } = require('@opentelemetry/instrumentation')
 const { PinoInstrumentation } = require('@opentelemetry/instrumentation-pino')
 registerInstrumentations([new PinoInstrumentation()])
 
-function setup(applicationLogging) {
+function setup(applicationLogging, extraConfig = {}) {
   removeMatchedModules(/pino/)
 
   const agent = helper.instrumentMockedAgent({
@@ -35,7 +35,8 @@ function setup(applicationLogging) {
       enabled: true,
       logs: { enabled: true }
     },
-    application_logging: applicationLogging
+    application_logging: applicationLogging,
+    ...extraConfig
   })
   agent.config.entity_guid = 'guid-123456'
   agent.config.license_key = 'license-123456'
@@ -239,6 +240,29 @@ test('does not count metrics nor forward logs when both application_logging.metr
 
     const txLogs = tx.logs.aggregator.getEvents()
     assert.equal(txLogs.length, 0, 'should not forward any logs')
+
+    end()
+  })
+})
+
+test('does not count metrics nor forward logs in serverless mode even when explicitly enabled', (t, end) => {
+  const { agent, logger } = setup({
+    enabled: true,
+    metrics: { enabled: true },
+    forwarding: { enabled: true },
+    local_decorating: { enabled: true }
+  }, { serverless_mode: { enabled: true } })
+  t.nr = { agent }
+
+  helper.runInTransaction(agent, (tx) => {
+    logger.info({ foo: 'bar' }, 'hello world')
+
+    assert.equal(agent.metrics.getMetric(LOGGING.LINES), undefined, `should not create ${LOGGING.LINES} metric`)
+    assert.equal(tx.logs.storage.length, 0, 'should not forward the log')
+    assert.equal(agent.logs.length, 0, 'should not add to the agent log aggregator')
+    tx.end()
+
+    assert.equal(tx.logs.aggregator.getEvents().length, 0, 'should not forward any logs')
 
     end()
   })

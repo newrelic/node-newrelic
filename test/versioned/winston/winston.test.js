@@ -55,6 +55,23 @@ test.afterEach((ctx) => {
   }
 })
 
+test('logging disabled in serverless mode even when explicitly enabled', (t) => {
+  setup(t.nr, {
+    serverless_mode: { enabled: true },
+    application_logging: { enabled: true, forwarding: { enabled: true }, metrics: { enabled: true } }
+  })
+  const { agent, winston } = t.nr
+
+  const logger = winston.createLogger({
+    transports: [new winston.transports.Stream({ level: 'info', stream: new (require('node:stream').PassThrough)() })]
+  })
+  logger.info('serverless log')
+
+  assert.deepEqual(agent.logs.getEvents(), [], 'should not add any logs to log aggregator')
+  assert.equal(agent.metrics.getMetric(LOGGING.LIBS.WINSTON), undefined)
+  assert.equal(logger.transports.length, 1, 'should not add the New Relic transport')
+})
+
 test('logging disabled', (t, end) => {
   setup(t.nr, { application_logging: { enabled: false } })
   const { agent, winston } = t.nr

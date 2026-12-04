@@ -26,6 +26,7 @@ specific functionality
 - After running a specific versioned test suite at least once, individual
 test files in the suite may be run directly as
 `node --test test/versioned/<suite>/<test_file>`
+- If the dependencies do not exist for versioned test run as `npm run versioned:major <suite_name>`
 - When opening Pull Requests, always open them in draft mode
 - Pull Request titles must use past tense (e.g. "Refactored foo" not "Refactor foo")
 - Pull Request titles must follow the conventional commits convention
