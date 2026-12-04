@@ -2525,27 +2525,27 @@
         "enabled": {
           "type": "boolean",
           "default": false,
-          "description": "Toggles whether to obfuscate URL paths."
+          "description": "Toggles redaction for URLs."
         },
         "regex": {
           "type": "object",
-          "description": "The regular expression, flags, and replacement value used to obfuscate URL paths.",
+          "description": "The regular expression, flags, and replacement value used to obfuscate URLs.",
           "properties": {
             "flags": {
               "type": "string",
               "default": "",
-              "description": "A string containing RegEx flags to use when matching URL paths. Without the `g` flag, only the first match in a path is replaced."
+              "description": "A string containing RegEx flags to use when matching URLs. Without the `g` flag, only the first match in a URL is replaced."
             },
             "pattern": {
               "x-newrelic-coerce": "regex",
               "type": "string",
               "default": null,
-              "description": "A regular expression to match against URL paths. If the pattern is invalid, a warning is logged and paths are left unobfuscated."
+              "description": "A regular expression to match against URLs. If the pattern is invalid, a warning is logged and URLs are left intact."
             },
             "replacement": {
               "type": "string",
               "default": "",
-              "description": "The value that replaces each match in a URL path. It can contain references to capture groups in the pattern (e.g. `$1`)."
+              "description": "The value that replaces each match in a URL. It can contain references to capture groups in the pattern (e.g. `$1`)."
             }
           },
           "additionalProperties": true
@@ -2555,7 +2555,7 @@
     },
     "utilization": {
       "type": "object",
-      "description": "Settings regarding collecting system information. Used for system utilization based pricing scheme.",
+      "description": "Configure how the agent detects host and cloud environment information to accurately calculate your utilization-based pricing.",
       "properties": {
         "billing_hostname": {
           "type": [
