@@ -9,6 +9,7 @@ const test = require('node:test')
 const assert = require('node:assert')
 
 const { idempotentEnv } = require('./helper')
+const { withoutLoggingEnv } = require('#testlib/test-logging.js')
 
 const VALID_HOST = 'infinite-tracing.test'
 const VALID_QUEUE_SIZE = 20000 // should not be 10k which is the default
@@ -1137,6 +1138,7 @@ test('loads agent control settings from env', (t, end) => {
 })
 
 test('logs redacted information when setting from env vars', (t, end) => {
+  withoutLoggingEnv(t)
   const env = {
     NEW_RELIC_LICENSE_KEY: 'super secret value',
     NEW_RELIC_AGENT_CONTROL_ENABLED: 'true',

@@ -10,6 +10,11 @@ const assert = require('node:assert')
 const path = require('node:path')
 const fs = require('node:fs/promises')
 const { spawn } = require('node:child_process')
+const { LOGGING_ENV_KEYS, applyTestLoggingEnv } = require('#testlib/test-logging.js')
+
+// Direct runs of this file do not go through the test reporter, so ensure
+// child processes inherit the harness's agent log settings.
+applyTestLoggingEnv()
 
 // For consistent results, unset this in case the user had it set in their
 // environment when testing.
@@ -164,6 +169,12 @@ test('should not crash when given a file in NODE_PATH', (t, end) => {
   const env = {
     NODE_PATH: path.join(__dirname, 'environment.test.js'),
     PATH: process.env.PATH
+  }
+  // Keep the harness's agent log settings so the child writes no log file.
+  for (const key of LOGGING_ENV_KEYS) {
+    if (process.env[key] !== undefined) {
+      env[key] = process.env[key]
+    }
   }
 
   const opt = {

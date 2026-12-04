@@ -10,12 +10,17 @@ const assert = require('node:assert')
 const path = require('node:path')
 const fs = require('node:fs/promises')
 const DIRNAME = 'XXXNOCONFTEST'
+const originalCwd = process.cwd()
+const originalLog = process.env.NEW_RELIC_LOG
 
 test.afterEach(async () => {
-  // use working dir because the test changes to the directory
-  const dirPath = path.resolve(process.cwd())
-  await fs.rm(dirPath, { recursive: true })
-  delete process.env.NEW_RELIC_LOG
+  process.chdir(originalCwd)
+  await fs.rm(path.join(originalCwd, DIRNAME), { recursive: true })
+  if (originalLog === undefined) {
+    delete process.env.NEW_RELIC_LOG
+  } else {
+    process.env.NEW_RELIC_LOG = originalLog
+  }
 })
 
 test('logger: configuration from environment', async () => {

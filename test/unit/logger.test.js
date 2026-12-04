@@ -12,6 +12,7 @@ const cp = require('node:child_process')
 const { Transform } = require('stream')
 
 const tempRemoveListeners = require('../lib/temp-remove-listeners')
+const { LOGGING_ENV_KEYS } = require('../lib/test-logging')
 function expectEntry(entry, msg, level, component) {
   assert.equal(entry.hostname, 'my-host')
   assert.equal(entry.name, 'test-logger')
@@ -261,7 +262,13 @@ test('should not throw for huge messages', (t, end) => {
  */
 function runTestFile(file, cb) {
   const testHelperDir = path.resolve(__dirname, '../helpers/')
-  const proc = cp.fork(path.join(testHelperDir, file), { stdio: 'pipe' })
+  // These fixtures exercise the logger's own configuration, and clean up any
+  // file they write, so the harness's logging overrides must not apply.
+  const env = { ...process.env }
+  for (const key of LOGGING_ENV_KEYS) {
+    delete env[key]
+  }
+  const proc = cp.fork(path.join(testHelperDir, file), { stdio: 'pipe', env })
   let message = null
 
   let result = ''

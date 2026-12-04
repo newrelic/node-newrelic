@@ -11,6 +11,15 @@
 //
 // See https://nodejs.org/api/test.html#custom-reporters.
 
+import testLogging from './test-logging.js'
+
+const { startTestLogFile, testLogNotice } = testLogging
+
+// borp imports reporters before it spawns any test process, so configuring the
+// agent logging environment here applies to every test process of the run.
+// See test/lib/test-logging.js.
+startTestLogFile()
+
 const OUTPUT_MODE = process.env.OUTPUT_MODE?.toLowerCase() ?? 'simple'
 const isSilent = OUTPUT_MODE === 'quiet' || OUTPUT_MODE === 'silent'
 
@@ -189,9 +198,25 @@ async function * reporter(source) {
     }
   }
 
+  yield formatSummary(counts)
+
+  const logNotice = testLogNotice()
+  if (logNotice !== undefined) {
+    yield `\n${logNotice}`
+  }
+}
+
+/**
+ * Renders the final run counts.
+ *
+ * @param {object|undefined} counts The counts from the run-wide `test:summary`
+ * event.
+ *
+ * @returns {string} The summary text.
+ */
+function formatSummary(counts) {
   if (counts === undefined) {
-    yield '\n\nNo run summary was received.\n'
-    return
+    return '\n\nNo run summary was received.\n'
   }
 
   let summary = `\n\nPassed: ${counts.passed}\nFailed: ${counts.failed}\n`
@@ -207,7 +232,7 @@ async function * reporter(source) {
     }
   }
   summary += `Total: ${counts.tests}\n`
-  yield summary
+  return summary
 }
 
 export default reporter

@@ -143,7 +143,7 @@ test('Selecting config file path', async (t) => {
       CONFIG_PATH = undefined
     }
 
-    processMainModuleStub.resetBehavior()
+    processMainModuleStub.restore()
 
     fs.rmSync(DESTDIR, { recursive: true })
     fs.rmSync(NOPLACEDIR, { recursive: true })
@@ -173,7 +173,10 @@ test('Selecting config file path', async (t) => {
 
   await t.test(
     'should load config when overriding the default with NEW_RELIC_CONFIG_FILENAME',
-    () => {
+    (t) => {
+      t.after(() => {
+        delete process.env.NEW_RELIC_CONFIG_FILENAME
+      })
       const filename = 'some-file-name.js'
       process.env.NEW_RELIC_CONFIG_FILENAME = filename
       createSampleConfig(DESTDIR, filename)
@@ -191,7 +194,10 @@ test('Selecting config file path', async (t) => {
     assert.equal(configuration.app_name, filename)
   })
 
-  await t.test('should load even if parsing the config file throws an error', () => {
+  await t.test('should load even if parsing the config file throws an error', (t) => {
+    t.after(() => {
+      delete process.env.NEW_RELIC_APP_NAME
+    })
     const filename = 'newrelic.js'
     createInvalidConfig(MAIN_MODULE_DIR, filename)
     process.env.NEW_RELIC_APP_NAME = filename
