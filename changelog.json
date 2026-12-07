@@ -2,6 +2,16 @@
   "repository": "newrelic/node-newrelic",
   "entries": [
     {
+      "version": "14.15.0",
+      "changes": {
+        "security": [],
+        "bugfixes": [],
+        "features": [
+          "Add `/angler-metrics` Claude skill that creates Angler metric update PRs"
+        ]
+      }
+    },
+    {
       "version": "14.14.0",
       "changes": {
         "security": [],

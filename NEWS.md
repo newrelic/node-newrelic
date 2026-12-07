@@ -1,3 +1,31 @@
+### v14.15.0 (2026-12-07)
+
+#### Features
+
+* Add `/angler-metrics` Claude skill that creates Angler metric update PRs ([#4532](https://github.com/newrelic/node-newrelic/pull/4532)) ([af8c92c](https://github.com/newrelic/node-newrelic/commit/af8c92c78dd2e335d25be21a8e181f3c30127be7))
+
+#### Performance improvements
+
+* Updated instances of `json-stringify-safe` to use `JSON.stringify` for faster serialization ([#4534](https://github.com/newrelic/node-newrelic/pull/4534)) ([7b3f79c](https://github.com/newrelic/node-newrelic/commit/7b3f79c97b5994b74de015893072e47b229234d5))
+
+#### Code refactoring
+
+* Disabled `config.application_logging.enabled` when `config.serverless_mode.enabled` is true ([#4540](https://github.com/newrelic/node-newrelic/pull/4540)) ([5dfe055](https://github.com/newrelic/node-newrelic/commit/5dfe0558c7f4eb7219ab2c02c54beb7e5df4e4ae))
+
+#### Documentation
+
+* Updated `utilization` and `url-obfuscation` config schema descriptions ([#4541](https://github.com/newrelic/node-newrelic/pull/4541)) ([f07a44d](https://github.com/newrelic/node-newrelic/commit/f07a44dad495073a26295b2b268555c4b02ca9f3))
+* Updated compatibility report ([#4533](https://github.com/newrelic/node-newrelic/pull/4533)) ([af1790b](https://github.com/newrelic/node-newrelic/commit/af1790b0f8b6243f6da1e2c36ff941b37129644f))
+
+#### Miscellaneous chores
+
+* Add `instrumentation.provider` attribute to metrics data ([#4539](https://github.com/newrelic/node-newrelic/pull/4539)) ([c565cc0](https://github.com/newrelic/node-newrelic/commit/c565cc008c0ad26595fe8c1a2f025d69a8abc76c))
+
+#### Continuous integration
+
+* **deps:** bump amannn/action-semantic-pull-request from 6.1.2 to 6.1.4 ([#4528](https://github.com/newrelic/node-newrelic/pull/4528)) ([b611c9f](https://github.com/newrelic/node-newrelic/commit/b611c9f3990ce18091f2efe0286366e0cd208b04))
+* **deps:** bump peter-evans/create-pull-request from 8.1.2 to 8.1.3 ([#4527](https://github.com/newrelic/node-newrelic/pull/4527)) ([ab8fd9f](https://github.com/newrelic/node-newrelic/commit/ab8fd9ff19b6ce7bc357304682b27cf3decf2dcf))
+
 ### v14.14.0 (2026-12-02)
 
 #### Features
