@@ -1598,7 +1598,7 @@ This product includes source derived from [@opentelemetry/otlp-transformer](http
 
 ### @opentelemetry/resources
 
-This product includes source derived from [@opentelemetry/resources](https://github.com/open-telemetry/opentelemetry-js) ([v3.1.1](https://github.com/open-telemetry/opentelemetry-js/tree/v3.1.1)), distributed under the [Apache-2.0 License](https://github.com/open-telemetry/opentelemetry-js/blob/v3.1.1/LICENSE):
+This product includes source derived from [@opentelemetry/resources](https://github.com/open-telemetry/opentelemetry-js) ([v3.1.2](https://github.com/open-telemetry/opentelemetry-js/tree/v3.1.2)), distributed under the [Apache-2.0 License](https://github.com/open-telemetry/opentelemetry-js/blob/v3.1.2/LICENSE):
 
 ```
                                  Apache License
@@ -1807,7 +1807,7 @@ This product includes source derived from [@opentelemetry/resources](https://git
 
 ### @opentelemetry/sdk-metrics
 
-This product includes source derived from [@opentelemetry/sdk-metrics](https://github.com/open-telemetry/opentelemetry-js) ([v3.1.1](https://github.com/open-telemetry/opentelemetry-js/tree/v3.1.1)), distributed under the [Apache-2.0 License](https://github.com/open-telemetry/opentelemetry-js/blob/v3.1.1/LICENSE):
+This product includes source derived from [@opentelemetry/sdk-metrics](https://github.com/open-telemetry/opentelemetry-js) ([v3.1.2](https://github.com/open-telemetry/opentelemetry-js/tree/v3.1.2)), distributed under the [Apache-2.0 License](https://github.com/open-telemetry/opentelemetry-js/blob/v3.1.2/LICENSE):
 
 ```
                                  Apache License
@@ -2135,7 +2135,7 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ### import-in-the-middle
 
-This product includes source derived from [import-in-the-middle](https://github.com/nodejs/import-in-the-middle) ([v3.7.0](https://github.com/nodejs/import-in-the-middle/tree/v3.7.0)), distributed under the [Apache-2.0 License](https://github.com/nodejs/import-in-the-middle/blob/v3.7.0/LICENSE):
+This product includes source derived from [import-in-the-middle](https://github.com/nodejs/import-in-the-middle) ([v3.7.1](https://github.com/nodejs/import-in-the-middle/tree/v3.7.1)), distributed under the [Apache-2.0 License](https://github.com/nodejs/import-in-the-middle/blob/v3.7.1/LICENSE):
 
 ```
                                  Apache License
@@ -2511,7 +2511,7 @@ SOFTWARE.
 
 ### @aws-sdk/client-s3
 
-This product includes source derived from [@aws-sdk/client-s3](https://github.com/aws/aws-sdk-js-v3) ([v3.1179.0](https://github.com/aws/aws-sdk-js-v3/tree/v3.1179.0)), distributed under the [Apache-2.0 License](https://github.com/aws/aws-sdk-js-v3/blob/v3.1179.0/LICENSE):
+This product includes source derived from [@aws-sdk/client-s3](https://github.com/aws/aws-sdk-js-v3) ([v3.1184.0](https://github.com/aws/aws-sdk-js-v3/tree/v3.1184.0)), distributed under the [Apache-2.0 License](https://github.com/aws/aws-sdk-js-v3/blob/v3.1184.0/LICENSE):
 
 ```
                                 Apache License
@@ -2720,7 +2720,7 @@ This product includes source derived from [@aws-sdk/client-s3](https://github.co
 
 ### @aws-sdk/s3-request-presigner
 
-This product includes source derived from [@aws-sdk/s3-request-presigner](https://github.com/aws/aws-sdk-js-v3) ([v3.1179.0](https://github.com/aws/aws-sdk-js-v3/tree/v3.1179.0)), distributed under the [Apache-2.0 License](https://github.com/aws/aws-sdk-js-v3/blob/v3.1179.0/LICENSE):
+This product includes source derived from [@aws-sdk/s3-request-presigner](https://github.com/aws/aws-sdk-js-v3) ([v3.1184.0](https://github.com/aws/aws-sdk-js-v3/tree/v3.1184.0)), distributed under the [Apache-2.0 License](https://github.com/aws/aws-sdk-js-v3/blob/v3.1184.0/LICENSE):
 
 ```
                                 Apache License
@@ -3643,7 +3643,7 @@ This product includes source derived from [@opentelemetry/exporter-metrics-otlp-
 
 ### @slack/bolt
 
-This product includes source derived from [@slack/bolt](https://github.com/slackapi/bolt-js) ([v5.1.0](https://github.com/slackapi/bolt-js/tree/v5.1.0)), distributed under the [MIT License](https://github.com/slackapi/bolt-js/blob/v5.1.0/LICENSE):
+This product includes source derived from [@slack/bolt](https://github.com/slackapi/bolt-js) ([v5.2.0](https://github.com/slackapi/bolt-js/tree/v5.2.0)), distributed under the [MIT License](https://github.com/slackapi/bolt-js/blob/v5.2.0/LICENSE):
 
 ```
 The MIT License (MIT)
@@ -4314,7 +4314,7 @@ SOFTWARE.
 
 ### eslint-plugin-jsdoc
 
-This product includes source derived from [eslint-plugin-jsdoc](https://github.com/gajus/eslint-plugin-jsdoc) ([v65.6.1](https://github.com/gajus/eslint-plugin-jsdoc/tree/v65.6.1)), distributed under the [BSD-3-Clause License](https://github.com/gajus/eslint-plugin-jsdoc/blob/v65.6.1/LICENSE):
+This product includes source derived from [eslint-plugin-jsdoc](https://github.com/gajus/eslint-plugin-jsdoc) ([v65.7.1](https://github.com/gajus/eslint-plugin-jsdoc/tree/v65.7.1)), distributed under the [BSD-3-Clause License](https://github.com/gajus/eslint-plugin-jsdoc/blob/v65.7.1/LICENSE):
 
 ```
 Copyright (c) 2018, Gajus Kuizinas (http://gajus.com/)
