@@ -1,7 +1,7 @@
 configurationDefinitions:
   - platform: KUBERNETESCLUSTER
     type: AgentConfig
-    version: 3.1.0
+    version: 3.1.1
     schema: ../lib/config/schema.json
     format: js
     bindings:
