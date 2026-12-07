@@ -2,7 +2,7 @@
 
 #### Features
 
-* Add `/angler-metrics` Claude skill that creates Angler metric update PRs ([#4532](https://github.com/newrelic/node-newrelic/pull/4532)) ([af8c92c](https://github.com/newrelic/node-newrelic/commit/af8c92c78dd2e335d25be21a8e181f3c30127be7))
+* Added `/angler-metrics` Claude skill that creates Angler metric update PRs ([#4532](https://github.com/newrelic/node-newrelic/pull/4532)) ([af8c92c](https://github.com/newrelic/node-newrelic/commit/af8c92c78dd2e335d25be21a8e181f3c30127be7))
 
 #### Performance improvements
 
@@ -20,11 +20,6 @@
 #### Miscellaneous chores
 
 * Add `instrumentation.provider` attribute to metrics data ([#4539](https://github.com/newrelic/node-newrelic/pull/4539)) ([c565cc0](https://github.com/newrelic/node-newrelic/commit/c565cc008c0ad26595fe8c1a2f025d69a8abc76c))
-
-#### Continuous integration
-
-* **deps:** bump amannn/action-semantic-pull-request from 6.1.2 to 6.1.4 ([#4528](https://github.com/newrelic/node-newrelic/pull/4528)) ([b611c9f](https://github.com/newrelic/node-newrelic/commit/b611c9f3990ce18091f2efe0286366e0cd208b04))
-* **deps:** bump peter-evans/create-pull-request from 8.1.2 to 8.1.3 ([#4527](https://github.com/newrelic/node-newrelic/pull/4527)) ([ab8fd9f](https://github.com/newrelic/node-newrelic/commit/ab8fd9ff19b6ce7bc357304682b27cf3decf2dcf))
 
 ### v14.14.0 (2026-12-02)
 
