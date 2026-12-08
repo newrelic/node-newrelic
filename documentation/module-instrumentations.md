@@ -169,14 +169,14 @@ This is the name of the module that we're instrumenting, as a string.
 The type of the object in the shim variable depends on your instrumentation's type, and can be found in the [`SHIM_TYPE_MAP` object](https://github.com/newrelic/node-newrelic/blob/main/lib/shim/index.js).
 
 ```js
-var SHIM_TYPE_MAP = Object.create(null)
-SHIM_TYPE_MAP[MODULE_TYPE.GENERIC] = shims.Shim
-SHIM_TYPE_MAP[MODULE_TYPE.CONGLOMERATE] = shims.ConglomerateShim
-SHIM_TYPE_MAP[MODULE_TYPE.DATASTORE] = shims.DatastoreShim
-SHIM_TYPE_MAP[MODULE_TYPE.MESSAGE] = shims.MessageShim
-SHIM_TYPE_MAP[MODULE_TYPE.PROMISE] = shims.PromiseShim
-SHIM_TYPE_MAP[MODULE_TYPE.TRANSACTION] = shims.TransactionShim
-SHIM_TYPE_MAP[MODULE_TYPE.WEB_FRAMEWORK] = shims.WebFrameworkShim
+const SHIM_TYPE_MAP = Object.create(null)
+SHIM_TYPE_MAP[InstrumentationDescriptor.TYPE_GENERIC] = Shim
+SHIM_TYPE_MAP[InstrumentationDescriptor.TYPE_CONGLOMERATE] = ConglomerateShim
+SHIM_TYPE_MAP[InstrumentationDescriptor.TYPE_DATASTORE] = DatastoreShim
+SHIM_TYPE_MAP[InstrumentationDescriptor.TYPE_MESSAGE] = MessageShim
+SHIM_TYPE_MAP[InstrumentationDescriptor.TYPE_PROMISE] = PromiseShim
+SHIM_TYPE_MAP[InstrumentationDescriptor.TYPE_TRANSACTION] = TransactionShim
+SHIM_TYPE_MAP[InstrumentationDescriptor.TYPE_WEB_FRAMEWORK] = WebFrameworkShim
 ```
 
 ### Creating External First Party Instrumentation
