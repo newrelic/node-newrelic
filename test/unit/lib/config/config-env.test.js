@@ -1100,6 +1100,13 @@ test('when overriding configuration values via environment variables', async (t)
       })
     })
 
+    await t.test('should convert NEW_RELIC_TLS_INSTRUMENTATION_ENABLED accordingly', (t, end) => {
+      idempotentEnv({ NEW_RELIC_TLS_INSTRUMENTATION_ENABLED: 'true' }, (config) => {
+        assert.equal(config.tls_instrumentation.enabled, true)
+        end()
+      })
+    })
+
     await t.test('should convert NEW_RELIC_INSTRUMENTATION*  accordingly', (t, end) => {
       const env = {
         NEW_RELIC_INSTRUMENTATION_IOREDIS_ENABLED: 'false',
