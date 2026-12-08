@@ -1771,6 +1771,17 @@
             }
           }
         },
+        "tls": {
+          "type": "object",
+          "additionalProperties": true,
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "default": true,
+              "description": "Whether instrumentation for this module is active."
+            }
+          }
+        },
         "undici": {
           "type": "object",
           "additionalProperties": true,
