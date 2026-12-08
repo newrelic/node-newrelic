@@ -428,3 +428,86 @@ test('should redact causes when HSM is enabled', (t) => {
     t.assert.equal(causes[0].cause[0].message, '<redacted>', 'grandchild cause is omitted')
   })
 })
+
+function causesFor(agent, tx, cause) {
+  const error = Error('top')
+  error.cause = cause
+  const errorTrace = createError(tx, new Exception({ error }), agent.config)
+  return JSON.parse(errorTrace[4].agentAttributes['error.cause'])
+}
+
+for (const setting of ['high_security', 'strip_exception_messages']) {
+  const enable = (agent) => {
+    if (setting === 'high_security') agent.config.high_security = true
+    else agent.config.strip_exception_messages.enabled = true
+  }
+
+  test(`should redact string causes when ${setting} is enabled`, (t) => {
+    const { agent } = t.nr
+    enable(agent)
+    helper.runInTransaction(agent, (tx) => {
+      const causes = causesFor(agent, tx, 'db password=hunter2')
+      t.assert.equal(causes[0].message, '<redacted>')
+      t.assert.ok(!JSON.stringify(causes).includes('hunter2'))
+    })
+  })
+
+  test(`should redact non-Error causes with a message when ${setting} is enabled`, (t) => {
+    const { agent } = t.nr
+    enable(agent)
+    helper.runInTransaction(agent, (tx) => {
+      const causes = causesFor(agent, tx, { message: 'secret' })
+      t.assert.equal(causes[0].message, '<redacted>')
+    })
+  })
+
+  test(`should redact empty-message Error causes when ${setting} is enabled`, (t) => {
+    const { agent } = t.nr
+    enable(agent)
+    helper.runInTransaction(agent, (tx) => {
+      const causes = causesFor(agent, tx, new Error(''))
+      t.assert.equal(causes[0].message, '<redacted>')
+    })
+  })
+
+  test(`should redact stacks of non-Error causes when ${setting} is enabled`, (t) => {
+    const { agent } = t.nr
+    enable(agent)
+    helper.runInTransaction(agent, (tx) => {
+      const causes = causesFor(agent, tx, { stack: 'secret\n at x' })
+      t.assert.deepEqual(causes[0].stack, ['Error: <redacted>', ' at x'])
+    })
+  })
+}
+
+test('should not use transaction state for non-Error causes', (t) => {
+  const { agent } = t.nr
+  helper.runInTransaction(agent, (tx) => {
+    tx.nameState.setName('Expressjs', 'GET', '/', 'foo')
+    tx.statusCode = 500
+    const causes = causesFor(agent, tx, { foo: 'bar' })
+    t.assert.equal(causes[0].message, 'cause does not look like an Error instance')
+  })
+})
+
+test('should keep message of empty-message Error causes when not redacting', (t) => {
+  const { agent } = t.nr
+  helper.runInTransaction(agent, (tx) => {
+    const causes = causesFor(agent, tx, new Error(''))
+    t.assert.equal(causes[0].message, '')
+  })
+})
+
+test('should not recurse infinitely on circular causes', (t) => {
+  const { agent } = t.nr
+  helper.runInTransaction(agent, (tx) => {
+    const a = Error('a')
+    const b = Error('b')
+    a.cause = b
+    b.cause = a
+    const causes = causesFor(agent, tx, a)
+    t.assert.equal(causes[0].message, 'a')
+    t.assert.equal(causes[0].cause[0].message, 'b')
+    t.assert.deepEqual(causes[0].cause[0].cause, [])
+  })
+})
