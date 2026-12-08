@@ -6,8 +6,11 @@
 'use strict'
 
 const assert = require('node:assert')
-const { X509Certificate } = require('node:crypto')
+const crypto = require('node:crypto')
+const { X509Certificate } = crypto
+const { execFileSync } = require('node:child_process')
 const fs = require('node:fs')
+const os = require('node:os')
 const path = require('node:path')
 const { EventEmitter } = require('node:events')
 const test = require('node:test')
@@ -512,5 +515,154 @@ test('TlsInventory', async (t) => {
     const [details] = eventsOf(agent, 'SSLConnectionDetails')
     assert.equal(details.peerHostName, 'options.example')
     assert.equal(details.peerPort, 443)
+  })
+
+  await t.test('should not count toward the application\'s secureConnect listener limit', async (t) => {
+    const { inventory } = t.nr
+    const warnings = []
+    const onWarning = (warning) => warnings.push(warning.name)
+    process.on('warning', onWarning)
+    t.after(() => process.off('warning', onWarning))
+
+    const socket = connect({ host: 'localhost', port: servers.rsa.port, ca: certs.ca })
+    inventory.watch(socket, [{ host: 'localhost', port: servers.rsa.port }])
+    for (let i = 0; i < 9; i++) {
+      socket.on('secureConnect', () => {})
+    }
+    // The tenth application listener, so the agent's would be the eleventh.
+    await new Promise((resolve, reject) => {
+      socket.once('secureConnect', resolve)
+      socket.once('error', reject)
+    })
+    await new Promise((resolve) => setImmediate(resolve))
+    socket.destroy()
+
+    assert.deepEqual(warnings, [])
+    assert.equal(socket.getMaxListeners(), 10, 'the limit goes back once the agent\'s listener has run')
+  })
+
+  await t.test('should leave a limit the application changed, and an unlimited one, alone', (t) => {
+    const { inventory } = t.nr
+    const changed = new EventEmitter()
+    inventory.watch(changed, [{ host: 'localhost', port: 1 }])
+    changed.setMaxListeners(20)
+    changed.emit('secureConnect')
+    assert.equal(changed.getMaxListeners(), 20)
+
+    const unlimited = new EventEmitter()
+    unlimited.setMaxListeners(0)
+    inventory.watch(unlimited, [{ host: 'localhost', port: 2 }])
+    assert.equal(unlimited.getMaxListeners(), 0)
+    unlimited.emit('secureConnect')
+    assert.equal(unlimited.getMaxListeners(), 0)
+  })
+
+  await t.test('should record a handshake the application destroys in its own callback', async (t) => {
+    const { agent, inventory } = t.nr
+    const order = []
+    const socket = await new Promise((resolve, reject) => {
+      const s = connect({ host: 'localhost', port: servers.rsa.port, ca: certs.ca }, () => {
+        order.push(`app callback saw ${eventsOf(agent, 'SSLConnectionDetails').length} events`)
+        s.destroy()
+        resolve(s)
+      })
+      inventory.watch(s, [{ host: 'localhost', port: servers.rsa.port }])
+      s.on('secureConnect', () => order.push('app listener'))
+      s.on('error', reject)
+    })
+
+    assert.deepEqual(order, ['app callback saw 1 events', 'app listener'])
+    assert.equal(socket.destroyed, true)
+    assert.equal(eventsOf(agent, 'SSLPeerCertificate').length, 2)
+  })
+
+  await t.test('should format an empty or missing distinguished name as an empty string', () => {
+    assert.equal(distinguishedName(undefined), '')
+    assert.equal(distinguishedName(''), '')
+  })
+
+  await t.test('should record a certificate with an empty subject', async (t) => {
+    const { agent, inventory } = t.nr
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'nr-tls-empty-'))
+    t.after(() => fs.rmSync(dir, { recursive: true, force: true }))
+    execFileSync('openssl', ['req', '-x509', '-newkey', 'ec', '-pkeyopt', 'ec_paramgen_curve:prime256v1', '-nodes',
+      '-keyout', 'k.pem', '-out', 'c.pem', '-subj', '/', '-days', '2', '-addext', 'subjectAltName=critical,DNS:localhost'], { cwd: dir, stdio: 'pipe' })
+    const server = await startTlsServer({ key: fs.readFileSync(path.join(dir, 'k.pem'), 'utf8'), chain: fs.readFileSync(path.join(dir, 'c.pem'), 'utf8') })
+    t.after(() => server.server.close())
+
+    const socket = await handshake({ inventory, port: server.port, certs, options: { ca: undefined, rejectUnauthorized: false } })
+    socket.destroy()
+
+    const [details] = eventsOf(agent, 'SSLConnectionDetails')
+    assert.equal(details.principalName, '')
+    const [leaf] = eventsOf(agent, 'SSLPeerCertificate')
+    assert.equal(leaf.principalName, '')
+    assert.equal(leaf.issuerName, '')
+  })
+
+  await t.test('should parse the validator URL once and notice when it changes', async (t) => {
+    const { agent, inventory } = t.nr
+    const template = clone(await snapshotOf({ inventory, agent, port: servers.rsa.port, certs }))
+    const Original = globalThis.URL
+    let parses = 0
+    globalThis.URL = class extends Original {
+      constructor(...args) {
+        super(...args)
+        parses++
+      }
+    }
+    t.after(() => { globalThis.URL = Original })
+
+    const listening = (host) => {
+      const socket = clone(template)
+      inventory.watch(socket, [{ host, port: 443 }])
+      return socket.listenerCount('secureConnect') === 1
+    }
+
+    agent.config.security.validator_service_url = 'wss://first.example/path'
+    assert.equal(listening('first.example'), false)
+    assert.equal(listening('first.example'), false)
+    assert.equal(listening('other.example'), true)
+    assert.equal(parses, 1)
+
+    agent.config.security.validator_service_url = 'wss://second.example/path'
+    assert.equal(listening('first.example'), true)
+    assert.equal(listening('second.example'), false)
+    assert.equal(parses, 2)
+  })
+
+  await t.test('should read only the leaf once the certificate budget is spent', async (t) => {
+    const { agent, inventory } = t.nr
+    const template = await snapshotOf({ inventory, agent, port: servers.rsa.port, certs })
+    for (let port = 60000; port < 60050; port++) {
+      const socket = clone(template)
+      inventory.watch(socket, [{ host: 'localhost', port }])
+      socket.emit('secureConnect')
+    }
+    assert.equal(eventsOf(agent, 'SSLPeerCertificate').length, 100)
+
+    const Original = crypto.X509Certificate
+    let parses = 0
+    crypto.X509Certificate = class extends Original {
+      constructor(...args) {
+        super(...args)
+        parses++
+      }
+    }
+    t.after(() => { crypto.X509Certificate = Original })
+    const detailedReads = []
+    const late = clone(template, {
+      getPeerCertificate: (detailed) => {
+        detailedReads.push(detailed)
+        return template.getPeerCertificate(detailed)
+      }
+    })
+    inventory.watch(late, [{ host: 'localhost', port: 61000 }])
+    late.emit('secureConnect')
+
+    assert.equal(eventsOf(agent, 'SSLConnectionDetails').length, 51)
+    assert.equal(eventsOf(agent, 'SSLPeerCertificate').length, 100)
+    assert.equal(parses, 1)
+    assert.deepEqual(detailedReads, [undefined])
   })
 })
