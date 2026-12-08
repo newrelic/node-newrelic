@@ -433,4 +433,84 @@ test('TlsInventory', async (t) => {
     assert.doesNotThrow(() => inventory.watch(undefined, undefined))
     assert.doesNotThrow(() => inventory.watch({}, []))
   })
+
+  await t.test('should log a failure and not throw when the agent has no config', () => {
+    const debugCalls = []
+    const inventory = new TlsInventory({ agent: {}, logger: { debug: (...args) => debugCalls.push(args) } })
+    const socket = new EventEmitter()
+
+    assert.doesNotThrow(() => inventory.watch(socket, [{ host: 'localhost', port: 1 }]))
+    assert.equal(socket.listenerCount('secureConnect'), 0)
+    assert.equal(debugCalls.length, 1)
+    assert.equal(debugCalls[0][1], 'Unable to record TLS connection details.')
+  })
+
+  await t.test('should log only the first recording failure', (t) => {
+    const { agent } = t.nr
+    const debugCalls = []
+    const inventory = new TlsInventory({ agent, logger: { debug: (...args) => debugCalls.push(args) } })
+    for (const port of [1, 2]) {
+      const socket = new EventEmitter()
+      socket.getCipher = () => { throw new Error('boom') }
+      inventory.watch(socket, [{ host: 'localhost', port }])
+      socket.emit('secureConnect')
+    }
+
+    assert.equal(debugCalls.length, 1)
+    assert.equal(debugCalls[0][1], 'Unable to record TLS connection details.')
+  })
+
+  await t.test('should record nothing when high security mode is turned on before the handshake completes', async (t) => {
+    const { agent, inventory } = t.nr
+    const template = await snapshotOf({ inventory, agent, port: servers.rsa.port, certs })
+    const socket = clone(template)
+    inventory.watch(socket, [{ host: 'localhost', port: 50000 }])
+    agent.config.high_security = true
+    socket.emit('secureConnect')
+
+    assert.equal(agent.customEventAggregator.length, 0)
+  })
+
+  await t.test('should drop a handshake that completes after the hourly caps are reached', async (t) => {
+    const { agent, inventory } = t.nr
+    const template = await snapshotOf({ inventory, agent, port: servers.rsa.port, certs })
+    const pending = clone(template)
+    inventory.watch(pending, [{ host: 'localhost', port: 50001 }])
+    for (let port = 50002; port < 50102; port++) {
+      const socket = clone(template)
+      inventory.watch(socket, [{ host: 'localhost', port }])
+      socket.emit('secureConnect')
+    }
+    const before = agent.customEventAggregator.length
+
+    pending.emit('secureConnect')
+
+    assert.equal(agent.customEventAggregator.length, before)
+    assert.equal(eventsOf(agent, 'SSLConnectionDetails').length, 100)
+  })
+
+  await t.test('should record nothing for a handshake with no peer certificate, and not remember it', async (t) => {
+    const { agent, inventory } = t.nr
+    const template = await snapshotOf({ inventory, agent, port: servers.rsa.port, certs })
+    const anonymous = clone(template, { getPeerCertificate: () => { return {} } })
+    inventory.watch(anonymous, [{ host: 'localhost', port: 50200 }])
+    anonymous.emit('secureConnect')
+    assert.equal(agent.customEventAggregator.length, 0)
+
+    const socket = clone(template)
+    inventory.watch(socket, [{ host: 'localhost', port: 50200 }])
+    socket.emit('secureConnect')
+    assert.equal(eventsOf(agent, 'SSLConnectionDetails').length, 1)
+  })
+
+  await t.test('should read the host from the options when called with a port and options', async (t) => {
+    const { agent, inventory } = t.nr
+    const socket = clone(await snapshotOf({ inventory, agent, port: servers.rsa.port, certs }))
+    inventory.watch(socket, [443, { host: 'options.example' }])
+    socket.emit('secureConnect')
+
+    const [details] = eventsOf(agent, 'SSLConnectionDetails')
+    assert.equal(details.peerHostName, 'options.example')
+    assert.equal(details.peerPort, 443)
+  })
 })
