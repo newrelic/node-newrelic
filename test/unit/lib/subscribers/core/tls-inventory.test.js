@@ -81,6 +81,7 @@ test('TlsInventory', async (t) => {
   t.after(() => {
     servers.rsa.server.close()
     servers.ec.server.close()
+    fs.rmSync(certs.dir, { recursive: true, force: true })
   })
 
   t.beforeEach((ctx) => {
@@ -346,6 +347,60 @@ test('TlsInventory', async (t) => {
 
     assert.equal(late.listenerCount('secureConnect'), 0)
     assert.equal(reads, 0)
+  })
+
+  await t.test('should skip the security agent validator host', async (t) => {
+    const { agent, inventory } = t.nr
+    agent.config.security.validator_service_url = 'wss://localhost:8443/path'
+    const socket = await handshake({ inventory, port: servers.rsa.port, certs })
+    socket.destroy()
+
+    assert.equal(agent.customEventAggregator.length, 0)
+  })
+
+  await t.test('should skip the default validator host when the URL is empty', async (t) => {
+    const { agent, inventory } = t.nr
+    agent.config.security.validator_service_url = ''
+    const socket = clone(await snapshotOf({ inventory, agent, port: servers.rsa.port, certs }))
+    inventory.watch(socket, [{ host: 'csec.nr-data.net', port: 443 }])
+
+    assert.equal(socket.listenerCount('secureConnect'), 0)
+  })
+
+  await t.test('should not throw on a malformed validator URL', async (t) => {
+    const { agent, inventory } = t.nr
+    agent.config.security.validator_service_url = 'not a url'
+    const socket = await handshake({ inventory, port: servers.rsa.port, certs })
+    socket.destroy()
+
+    assert.equal(eventsOf(agent, 'SSLConnectionDetails').length, 1)
+  })
+
+  await t.test('should emit a chain whole or not at all when the certificate cap is near', async (t) => {
+    const { agent, inventory } = t.nr
+    const rsa = await snapshotOf({ inventory, agent, port: servers.rsa.port, certs })
+    const ec = await snapshotOf({ inventory, agent, port: servers.ec.port, certs })
+    const rsaChain = rsa.getPeerCertificate(true)
+    const ecChain = ec.getPeerCertificate(true)
+    const longChain = { ...rsaChain, issuerCertificate: ecChain }
+    const long = clone(rsa, { getPeerCertificate: (detailed) => (detailed ? longChain : rsaChain) })
+
+    const record = (socket, port) => {
+      inventory.watch(socket, [{ host: 'localhost', port }])
+      socket.emit('secureConnect')
+    }
+    for (let port = 40000; port < 40049; port++) {
+      record(clone(rsa), port)
+    }
+    assert.equal(eventsOf(agent, 'SSLPeerCertificate').length, 98)
+
+    record(long, 41000)
+    assert.equal(eventsOf(agent, 'SSLConnectionDetails').length, 50)
+    assert.equal(eventsOf(agent, 'SSLPeerCertificate').length, 98)
+
+    record(clone(rsa), 41001)
+    assert.equal(eventsOf(agent, 'SSLConnectionDetails').length, 51)
+    assert.equal(eventsOf(agent, 'SSLPeerCertificate').length, 98, 'a skipped chain spends the rest of the certificate budget')
   })
 
   await t.test('should skip the collector connection', async (t) => {
