@@ -103,7 +103,7 @@ test('should serialize Error object cause', (t) => {
     t.assert.equal(parsed.length, 1)
     t.assert.equal(parsed[0].message, 'cause error')
     t.assert.ok(parsed[0].stack)
-    t.assert.deepEqual(parsed[0].cause, [])
+    t.assert.deepEqual(parsed[0].cause, undefined)
   })
 })
 
@@ -132,7 +132,7 @@ test('should serialize nested/chained error causes', (t) => {
     t.assert.equal(parsed[0].cause.length, 1)
     t.assert.equal(parsed[0].cause[0].message, 'root cause')
     t.assert.ok(parsed[0].cause[0].stack)
-    t.assert.deepEqual(parsed[0].cause[0].cause, [])
+    t.assert.deepEqual(parsed[0].cause[0].cause, undefined)
   })
 })
 
@@ -186,7 +186,10 @@ test('should handle cause object with only stack (no message)', (t) => {
 
     t.assert.equal(typeof params.agentAttributes['error.cause'], 'string')
     const parsed = JSON.parse(params.agentAttributes['error.cause'])
-    t.assert.deepEqual(parsed, [{ message: 'cause does not look like an Error instance' }])
+    t.assert.deepEqual(parsed, [{
+      message: 'cause does not look like an Error instance',
+      stack: ['has stack but no message']
+    }])
   })
 })
 
@@ -374,6 +377,54 @@ test('should handle three-level deep error chain', (t) => {
     // Check level 3
     t.assert.equal(parsed[0].cause[0].cause[0].message, 'level 3')
     t.assert.ok(parsed[0].cause[0].cause[0].stack)
-    t.assert.deepEqual(parsed[0].cause[0].cause[0].cause, [])
+    t.assert.deepEqual(parsed[0].cause[0].cause[0].cause, undefined)
+  })
+})
+
+test('should redact causes when error stripping is enabled', (t) => {
+  t.plan(3)
+  const { agent } = t.nr
+  agent.config.strip_exception_messages.enabled = true
+
+  helper.runInTransaction(agent, (tx) => {
+    const grandchild = Error('omit me grandchild')
+    const child = Error('omit me child')
+    const root = Error('omit me root')
+
+    child.cause = grandchild
+    root.cause = child
+
+    const exception = new Exception({ error: root })
+    const errorTrace = createError(tx, exception, agent.config)
+    const params = errorTrace[4]
+    const causes = JSON.parse(params.agentAttributes['error.cause'])
+
+    t.assert.equal(params.stack_trace[0], 'Error: <redacted>', 'root cause is omitted')
+    t.assert.equal(causes[0].message, '<redacted>', 'child cause is omitted')
+    t.assert.equal(causes[0].cause[0].message, '<redacted>', 'grandchild cause is omitted')
+  })
+})
+
+test('should redact causes when HSM is enabled', (t) => {
+  t.plan(3)
+  const { agent } = t.nr
+  agent.config.high_security = true
+
+  helper.runInTransaction(agent, (tx) => {
+    const grandchild = Error('omit me grandchild')
+    const child = Error('omit me child')
+    const root = Error('omit me root')
+
+    child.cause = grandchild
+    root.cause = child
+
+    const exception = new Exception({ error: root })
+    const errorTrace = createError(tx, exception, agent.config)
+    const params = errorTrace[4]
+    const causes = JSON.parse(params.agentAttributes['error.cause'])
+
+    t.assert.equal(params.stack_trace[0], 'Error: <redacted>', 'root cause is omitted')
+    t.assert.equal(causes[0].message, '<redacted>', 'child cause is omitted')
+    t.assert.equal(causes[0].cause[0].message, '<redacted>', 'grandchild cause is omitted')
   })
 })
