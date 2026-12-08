@@ -30,6 +30,8 @@ const { removeModules } = require('./cache-buster')
 let _agent = null
 let _agentApi = null
 const tasks = []
+// Holds the state needed to undo a mock agent's log stream capture.
+const logCaptureSymbol = Symbol('logCapture')
 
 const helper = module.exports
 
@@ -79,9 +81,14 @@ helper.getTracer = () => _agent?.tracer
  *                      passing in a config object and the connection stub
  *                      created in this function.
  * @param {boolean} setState defaults to true
+ * @param {object} [opts] Additional helper options.
+ * @param {object} [opts.logStream] A writable stream. When provided, the agent's log
+ * output is piped to this stream so that it can be inspected. Logging is
+ * enabled for the life of the agent, at the level configured by
+ * `conf.logging.level`, without writing a log file.
  * @returns {Agent} Agent with a stubbed configuration.
  */
-helper.loadMockedAgent = function loadMockedAgent(conf, setState = true) {
+helper.loadMockedAgent = function loadMockedAgent(conf, setState = true, { logStream } = {}) {
   if (_agent) {
     throw _agent.__created
   }
@@ -115,6 +122,13 @@ helper.loadMockedAgent = function loadMockedAgent(conf, setState = true) {
     } else {
       _agent.__mocks.supportability.set(key, 1)
     }
+  }
+
+  if (logStream) {
+    const logger = require('#agentlib/logger.js')
+    _agent[logCaptureSymbol] = { logStream, prevEnabled: logger.options.enabled }
+    logger.setEnabled(true)
+    logger.pipe(logStream)
   }
 
   if (setState) {
@@ -187,12 +201,18 @@ helper.generateAllPaths = (runId) => {
  *  Initializes agent's state to 'started', enabling data collection.
  *
  * @param {object} shimmer shimmer instance; defaults to #agentlib/shimmer
+ * @param {object} [opts] Additional helper options. See `loadMockedAgent`.
  * @returns {Agent} Agent with a stubbed configuration.
  */
-helper.instrumentMockedAgent = (conf, setState = true, shimmer = require('../../lib/shimmer')) => {
+helper.instrumentMockedAgent = (
+  conf,
+  setState = true,
+  shimmer = require('../../lib/shimmer'),
+  opts
+) => {
   shimmer.debug = true
 
-  const agent = helper.loadMockedAgent(conf, setState)
+  const agent = helper.loadMockedAgent(conf, setState, opts)
 
   shimmer.bootstrapInstrumentation(agent)
   shimmer.registerHooks(agent)
@@ -275,6 +295,14 @@ helper.unloadAgent = (agent, shimmer = require('../../lib/shimmer')) => {
   // Stop future harvesting by aggregators.
   agent.harvester.stop()
 
+  const logCapture = agent[logCaptureSymbol]
+  if (logCapture) {
+    const logger = require('#agentlib/logger.js')
+    logger.unpipe(logCapture.logStream)
+    logger.setEnabled(logCapture.prevEnabled)
+    delete agent[logCaptureSymbol]
+  }
+
   if (agent === _agent) {
     methodWrapper.unwrapAll()
     methodWrapper.toggleUnwrappingTracking()
@@ -283,8 +311,8 @@ helper.unloadAgent = (agent, shimmer = require('../../lib/shimmer')) => {
   }
 }
 
-helper.loadTestAgent = (t, conf, setState = true) => {
-  const agent = helper.instrumentMockedAgent(conf, setState)
+helper.loadTestAgent = (t, conf, setState = true, opts) => {
+  const agent = helper.instrumentMockedAgent(conf, setState, undefined, opts)
   if (t.after) {
     t.after(() => {
       helper.unloadAgent(agent)
@@ -516,13 +544,14 @@ helper.makeRequest = (url, options, callback) => {
 }
 
 /**
- * Set up an unref'd loop to execute tasks that are added
- * via helper.runOutOfContext
+ * Set up a loop to execute tasks that are added via helper.runOutOfContext.
+ * The loop is unref'd while it has no queued tasks.
  */
 helper.outOfContextQueueInterval = setInterval(() => {
   while (tasks.length) {
     tasks.pop()()
   }
+  helper.outOfContextQueueInterval.unref()
 }, 25).unref()
 
 /**
@@ -533,6 +562,8 @@ helper.outOfContextQueueInterval = setInterval(() => {
  */
 helper.runOutOfContext = function runOutOfContext(fn) {
   tasks.push(fn)
+  // Keep the process alive until the queued task has run.
+  helper.outOfContextQueueInterval.ref()
 }
 
 helper.decodeServerlessPayload = (payload, cb) => {
