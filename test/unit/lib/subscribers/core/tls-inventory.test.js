@@ -6,6 +6,9 @@
 'use strict'
 
 const assert = require('node:assert')
+const { X509Certificate } = require('node:crypto')
+const fs = require('node:fs')
+const path = require('node:path')
 const { EventEmitter } = require('node:events')
 const test = require('node:test')
 const tls = require('node:tls')
@@ -13,6 +16,8 @@ const tls = require('node:tls')
 const helper = require('#testlib/agent_helper.js')
 const { generateCerts, startTlsServer } = require('#testlib/tls-certs.js')
 const TlsInventory = require('#agentlib/subscribers/core/tls-inventory.js')
+
+const { distinguishedName } = TlsInventory
 const logger = require('#agentlib/logger.js')
 const ownHosts = require('#agentlib/collector/own-hosts.js')
 
@@ -50,6 +55,11 @@ function stubSocket(socket) {
     getEphemeralKeyInfo: () => { return { type: 'ECDH', name: 'X25519', size: 253 } }
   })
   return stub
+}
+
+function clone(template, extra = {}) {
+  const { getCipher, getProtocol, getPeerCertificate, getEphemeralKeyInfo } = template
+  return Object.assign(new EventEmitter(), { getCipher, getProtocol, getPeerCertificate, getEphemeralKeyInfo }, extra)
 }
 
 async function snapshotOf({ inventory, agent, port, certs }) {
@@ -204,7 +214,7 @@ test('TlsInventory', async (t) => {
     const template = await snapshotOf({ inventory, agent, port: servers.rsa.port, certs })
 
     for (let port = 10000; port < 10150; port++) {
-      const socket = Object.assign(new EventEmitter(), template)
+      const socket = clone(template)
       inventory.watch(socket, [{ host: 'localhost', port }])
       socket.emit('secureConnect')
     }
@@ -254,7 +264,7 @@ test('TlsInventory', async (t) => {
     const socket = await snapshotOf({ inventory, agent, port: servers.rsa.port, certs })
     inventory.watch(socket, [{ host: 'redirect.collector.test', port: 443 }])
     socket.emit('secureConnect')
-    inventory.watch(Object.assign(new EventEmitter(), socket), [{ host: '127.0.0.1', servername: 'redirect.collector.test', port: 443 }])
+    inventory.watch(clone(socket), [{ host: '127.0.0.1', servername: 'redirect.collector.test', port: 443 }])
 
     assert.equal(socket.listenerCount('secureConnect'), 0)
     assert.equal(agent.customEventAggregator.length, 0)
@@ -275,7 +285,7 @@ test('TlsInventory', async (t) => {
     const expected = { prime256v1: 'secp256r1', X25519: 'x25519', secp384r1: 'secp384r1', X25519MLKEM768: 'X25519MLKEM768', ffdhe2048: undefined }
     let port = 20000
     for (const [runtime, iana] of Object.entries(expected)) {
-      const socket = Object.assign(new EventEmitter(), template, { getEphemeralKeyInfo: () => { return { name: runtime } } })
+      const socket = clone(template, { getEphemeralKeyInfo: () => { return { name: runtime } } })
       inventory.watch(socket, [{ host: 'localhost', port }])
       socket.emit('secureConnect')
       const details = eventsOf(agent, 'SSLConnectionDetails').find((event) => event.peerPort === port)
@@ -292,8 +302,50 @@ test('TlsInventory', async (t) => {
     multi.server.close()
 
     const [details] = eventsOf(agent, 'SSLConnectionDetails')
-    assert.match(details.principalName, /^(CN=localhost\+OU=Dept|OU=Dept\+CN=localhost),C=US$/)
-    assert.ok(!details.principalName.includes(' '))
+    assert.equal(details.principalName, 'OU=Dept+CN=localhost,C=US')
+  })
+
+  await t.test('should write the golden certificate subject exactly', () => {
+    const pem = fs.readFileSync(path.join(__dirname, 'fixtures', 'golden-dn-cert.pem'))
+    const cert = new X509Certificate(pem)
+    assert.equal(distinguishedName(cert.subject), 'OU=Dept+CN=localhost,O=Café,emailAddress=a@x.test,C=US')
+    assert.equal(distinguishedName(cert.issuer), 'OU=Dept+CN=localhost,O=Café,emailAddress=a@x.test,C=US')
+  })
+
+  await t.test('should write unlisted attribute names as dotted OIDs', () => {
+    assert.equal(distinguishedName('title=Dr\nCN=a + street=x'), 'CN=a+STREET=x,2.5.4.12=Dr')
+  })
+
+  await t.test('should still record app connections to the configured proxy host', async (t) => {
+    const { agent, inventory } = t.nr
+    agent.config.proxy_host = 'localhost'
+    const socket = await handshake({ inventory, port: servers.rsa.port, certs })
+    socket.destroy()
+
+    assert.equal(eventsOf(agent, 'SSLConnectionDetails').length, 1)
+  })
+
+  await t.test('should do no work once both hourly caps are reached', async (t) => {
+    const { agent, inventory } = t.nr
+    const template = await snapshotOf({ inventory, agent, port: servers.rsa.port, certs })
+    for (let port = 30000; port < 30100; port++) {
+      const socket = clone(template)
+      inventory.watch(socket, [{ host: 'localhost', port }])
+      socket.emit('secureConnect')
+    }
+
+    let reads = 0
+    const late = clone(template, {
+      getPeerCertificate: () => {
+        reads++
+        return template.getPeerCertificate()
+      }
+    })
+    inventory.watch(late, [{ host: 'localhost', port: 31000 }])
+    late.emit('secureConnect')
+
+    assert.equal(late.listenerCount('secureConnect'), 0)
+    assert.equal(reads, 0)
   })
 
   await t.test('should skip the collector connection', async (t) => {
