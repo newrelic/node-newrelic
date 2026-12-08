@@ -14,3 +14,4 @@ jobs:
     uses: newrelic/node-newrelic/.github/workflows/release-creation.yml@main
     with:
       workflows: ci-workflow.yml,smoke-test-workflow.yml
+      release_from_pr: true

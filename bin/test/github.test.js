@@ -250,6 +250,24 @@ test('Github', async (t) => {
         per_page: 5
       })
     })
+
+    await t.test('filters by head sha when provided', async (t) => {
+      const { mockOctokit, github } = t.nr
+      const runs = [{ id: 100, status: 'completed' }]
+      mockOctokit.actions.listWorkflowRuns.resolves({ data: { workflow_runs: runs } })
+
+      const result = await github.getLatestWorkflowRun('ci.yml', 'main', 'abc123')
+
+      assert.deepEqual(result, runs[0])
+      assert.deepEqual(mockOctokit.actions.listWorkflowRuns.firstCall.args[0], {
+        owner: 'testowner',
+        repo: 'testrepo',
+        workflow_id: 'ci.yml',
+        branch: 'main',
+        head_sha: 'abc123',
+        per_page: 5
+      })
+    })
   })
 
   await t.test('createPR', async (t) => {

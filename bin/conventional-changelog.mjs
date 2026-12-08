@@ -28,6 +28,10 @@ const RELEASE_NOTE_TYPES = [
 ]
 const RELEASEABLE_PREFIXES = RELEASE_NOTE_TYPES.map((type) => type.type)
 const ORDERED_TAGS = RELEASE_NOTE_TYPES.sort((a, b) => a.rank - b.rank).map((type) => type.section)
+// Release tags point at the release PR head rather than its squash merge
+// commit, so the squash commit (`chore: release vX.Y.Z`) shows up after the
+// previous tag and must be excluded from the next release notes.
+const RELEASE_COMMIT_SUBJECT = /^release v\d+\.\d+\.\d+$/
 
 export class ConventionalChangelog {
   constructor({ newVersion, previousVersion, org = 'newrelic', repo = 'node-newrelic', gitClient, github }) {
@@ -74,7 +78,8 @@ export class ConventionalChangelog {
       const lines = rawCommit.split('\n')
       lines[0] = this.removePrLinks(lines[0])
       const data = parser.parse(lines.join('\n'))
-      if (RELEASEABLE_PREFIXES.includes(data.type)) {
+      const isReleaseCommit = data.type === 'chore' && RELEASE_COMMIT_SUBJECT.test(data.subject)
+      if (RELEASEABLE_PREFIXES.includes(data.type) && !isReleaseCommit) {
         if (data.body) {
           // newlines mess with our indentation formatting, so remove them
           data.body = data.body.replace(/\n/g, ' ')

@@ -136,13 +136,14 @@ class Github {
     }
   }
 
-  async getLatestWorkflowRun(nameOrId, branch) {
+  async getLatestWorkflowRun(nameOrId, branch, headSha) {
     // Appears to return in latest order.
     const runs = await octokit.actions.listWorkflowRuns({
       owner: this.repoOwner,
       repo: this.repository,
       workflow_id: nameOrId,
       branch,
+      ...(headSha && { head_sha: headSha }),
       per_page: 5
     })
 

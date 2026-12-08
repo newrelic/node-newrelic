@@ -20,6 +20,7 @@ const formatRun = (run) => {
     repository: run.repository.name,
     repoOwner: run.repository.owner.login,
     branch: run.head_branch,
+    sha: run.head_sha,
     status: run.status,
     url: run.url,
     workflow_id: run.workflow_id,
@@ -27,14 +28,14 @@ const formatRun = (run) => {
   }
 }
 
-async function checkWorkflowRun(repoOwner, repo, branch, workflows) {
+async function checkWorkflowRun(repoOwner, repo, branch, workflows, headSha) {
   const github = new Github(repoOwner, repo)
 
   try {
     const successfulWorfklowRuns = await filterAsync(
       workflows,
       async function filterWorkflow(workflow) {
-        const latestRun = await github.getLatestWorkflowRun(workflow, branch)
+        const latestRun = await github.getLatestWorkflowRun(workflow, branch, headSha)
         if (latestRun === undefined) {
           console.log('No ci workflow run found.')
           return false

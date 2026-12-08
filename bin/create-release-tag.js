@@ -24,6 +24,11 @@ program.option(
   'Comma delimited list of workflows to check',
   'ci-workflow.yml'
 )
+program.option(
+  '--ci-sha <sha>',
+  'verify the workflows succeeded for this commit instead of the latest run on the branch; ' +
+    'skips the current branch check so a detached release commit can be tagged'
+)
 
 async function createReleaseTag() {
   // Parse commandline options inputs
@@ -45,8 +50,8 @@ async function createReleaseTag() {
     const isValid =
       options.force ||
       ((await validateLocalChanges()) &&
-        (await validateCurrentBranch(branch)) &&
-        (await checkWorkflowRun(owner, repo, branch, workflows)))
+        (options.ciSha || (await validateCurrentBranch(branch))) &&
+        (await checkWorkflowRun(owner, repo, branch, workflows, options.ciSha)))
 
     if (!isValid) {
       process.exit(1)

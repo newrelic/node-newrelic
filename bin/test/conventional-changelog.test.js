@@ -157,6 +157,7 @@ test('Conventional Changelog Class', async (t) => {
       ].join('\n')
     )
     mockRawCommits.push('this is a non-conventional commit that should be dropped')
+    mockRawCommits.push('chore: release v0.9.0 (#122)')
 
     const changelog = new ConventionalChangelog({ newVersion: '1.0.0', previousVersion: '0.9.0', github: mockGithub, gitClient: mockGitClient })
     const commits = await changelog.getFormattedCommits()

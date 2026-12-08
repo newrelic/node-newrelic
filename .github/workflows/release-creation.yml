@@ -18,6 +18,15 @@ on:
         type: boolean
         required: false
         default: false
+      release_from_pr:
+        description: >-
+          Tag and publish the head commit of the merged `release/vX.Y.Z` PR
+          instead of the tip of the dispatching branch. This keeps the tag and
+          the published package in sync with the commit the release notes were
+          generated from, even if other PRs were merged in the meantime.
+        type: boolean
+        required: false
+        default: false
 
 permissions:
   # This permission is needed so that git tags can be created.
@@ -33,6 +42,51 @@ jobs:
     steps:
     # Check out caller repo
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        # Full history is needed to find the commit the release was cut from.
+        fetch-depth: ${{ inputs.release_from_pr && '0' || '1' }}
+    - name: Check out release commit
+      id: release_commit
+      if: ${{ inputs.release_from_pr }}
+      env:
+        BASE_BRANCH: ${{ github.ref_name }}
+        REPO: ${{ github.repository }}
+        GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      run: |
+        VERSION=$(jq -r '.version' package.json)
+        RELEASE_BRANCH="release/v${VERSION}"
+
+        if git ls-remote --exit-code --tags origin "refs/tags/v${VERSION}" > /dev/null; then
+          echo "::error::Tag v${VERSION} already exists. Has the release PR for the next version been merged?"
+          exit 1
+        fi
+
+        RELEASE_SHA=$(gh pr list --repo "$REPO" --base "$BASE_BRANCH" --head "$RELEASE_BRANCH" --state merged --json headRefOid --jq '.[0].headRefOid // empty')
+        if [ -z "$RELEASE_SHA" ]; then
+          echo "::error::No merged PR found for ${RELEASE_BRANCH} into ${BASE_BRANCH}."
+          exit 1
+        fi
+
+        # The release PR head is still fetchable after the branch is deleted
+        # because GitHub keeps it under refs/pull/<number>/head.
+        git fetch --no-tags origin "$RELEASE_SHA"
+
+        # The commit on the base branch the release branch was cut from. CI
+        # does not run on the release branch itself (pushes made with
+        # GITHUB_TOKEN do not trigger workflows), so CI is verified here.
+        CI_SHA=$(git merge-base "$RELEASE_SHA" HEAD)
+
+        # Merging the base branch into the release branch (e.g. GitHub's
+        # "Update branch" button) would pull in changes that are not covered
+        # by the generated release notes.
+        if [ -n "$(git rev-list --merges "${CI_SHA}..${RELEASE_SHA}")" ]; then
+          echo "::error::${RELEASE_BRANCH} contains merge commits; it must only contain the release preparation commits."
+          exit 1
+        fi
+
+        echo "Releasing ${RELEASE_SHA} (cut from ${CI_SHA})"
+        git checkout --detach "$RELEASE_SHA"
+        echo "ci_sha=${CI_SHA}" >> "$GITHUB_OUTPUT"
     # check out agent repo to agent-repo for the bin folders
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       with:
@@ -58,9 +112,10 @@ jobs:
         git config user.name $GITHUB_ACTOR
         git config user.email gh-actions-${GITHUB_ACTOR}@github.com
     - name: Create Release Tag
-      run: node ./agent-repo/bin/create-release-tag.js --branch "$BRANCH" --repo "$REPO" --workflows "$WORKFLOWS"
+      run: node ./agent-repo/bin/create-release-tag.js --branch "$BRANCH" --repo "$REPO" --workflows "$WORKFLOWS" ${CI_SHA:+--ci-sha "$CI_SHA"}
       env:
         BRANCH: ${{ github.ref }}
+        CI_SHA: ${{ steps.release_commit.outputs.ci_sha }}
         REPO: ${{ github.repository }}
         WORKFLOWS: ${{ inputs.workflows }}
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

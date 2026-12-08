@@ -33,8 +33,16 @@ jobs:
       (github.event_name == 'workflow_dispatch' &&
         (inputs.repo_target == 'local' || inputs.repo_target == 'both'))
     steps:
+      # Build from the released tag rather than the tip of main, which may
+      # contain changes merged after the release was prepared.
+      - id: release_tag
+        run: echo "name=$(gh release view --repo "$REPO" --json tagName --jq .tagName)" >> "$GITHUB_OUTPUT"
+        env:
+          REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ steps.release_tag.outputs.name }}
           fetch-depth: 2
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
@@ -53,8 +61,16 @@ jobs:
       (github.event_name == 'workflow_dispatch' &&
       (inputs.repo_target == 'docs' || inputs.repo_target == 'both'))
     steps:
+      # Build from the released tag rather than the tip of main, which may
+      # contain changes merged after the release was prepared.
+      - id: release_tag
+        run: echo "name=$(gh release view --repo "$REPO" --json tagName --jq .tagName)" >> "$GITHUB_OUTPUT"
+        env:
+          REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ steps.release_tag.outputs.name }}
           fetch-depth: 2
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
