@@ -7,6 +7,7 @@
 
 const assert = require('node:assert')
 const fs = require('node:fs')
+const http2 = require('node:http2')
 const https = require('node:https')
 const test = require('node:test')
 const tls = require('node:tls')
@@ -126,6 +127,32 @@ test('with tls_instrumentation.enabled', async (t) => {
     const [details] = eventsOf(agent, 'SSLConnectionDetails')
     assert.equal(details.peerHostName, 'localhost')
     assert.equal(details.peerPort, rsa.port)
+  })
+
+  await t.test('should record http2.connect handshakes', async (t) => {
+    const { agent, rsa } = t.nr
+    const server = http2.createSecureServer({ key: certs.rsa.key, cert: certs.rsa.chain })
+    server.on('stream', (stream) => stream.respond({ ':status': 200 }, { endStream: true }))
+    await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
+    t.after(() => server.close())
+    const { port } = server.address()
+
+    const session = http2.connect(`https://localhost:${port}`, { ca: certs.ca })
+    const status = await new Promise((resolve, reject) => {
+      session.on('error', reject)
+      const request = session.request({ ':path': '/' })
+      request.on('response', (headers) => resolve(headers[':status']))
+      request.on('error', reject)
+      request.end()
+    })
+    session.close()
+
+    assert.equal(status, 200)
+    const details = eventsOf(agent, 'SSLConnectionDetails')
+    assert.equal(details.length, 1)
+    assert.equal(details[0].peerHostName, 'localhost')
+    assert.equal(details[0].peerPort, port)
+    assert.notEqual(port, rsa.port)
   })
 
   await t.test('should record one connection details event across clients and repeats in a window', async (t) => {
