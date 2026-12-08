@@ -16,6 +16,7 @@ const Config = require('../../../lib/config')
 const Collector = require('../../lib/test-collector')
 const { assertMetricValues } = require('../../lib/custom-assertions')
 const RemoteMethod = require('../../../lib/collector/remote-method')
+const ownHosts = require('../../../lib/collector/own-hosts')
 
 const NAMES = require('../../../lib/metrics/names')
 const RUN_ID = 1337
@@ -32,6 +33,16 @@ test('should require an agent for the method to call', () => {
 test('should expose a call method as its public API', () => {
   const method = new RemoteMethod({ name: 'test', agent: BARE_AGENT })
   assert.equal(typeof method.invoke, 'function')
+})
+
+test('should register the hosts it connects to so TLS inventory skips them', (t) => {
+  const request = t.mock.method(https, 'request', () => Object.assign(new events.EventEmitter(), { end() {} }))
+  const method = new RemoteMethod({ name: 'test', agent: BARE_AGENT })
+  method.updateEndpoint({ host: 'redirect.collector.test', port: 443 })
+  method._request({ host: 'redirect.collector.test', port: 443, path: '/', body: '', onError() {}, onResponse() {} })
+
+  assert.equal(request.mock.callCount(), 1)
+  assert.equal(ownHosts.has('redirect.collector.test'), true)
 })
 
 test('should expose its name', () => {
