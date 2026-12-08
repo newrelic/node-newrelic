@@ -8,16 +8,12 @@
 const assert = require('node:assert')
 const crypto = require('node:crypto')
 const { X509Certificate } = crypto
-const { execFileSync } = require('node:child_process')
-const fs = require('node:fs')
-const os = require('node:os')
-const path = require('node:path')
 const { EventEmitter } = require('node:events')
 const test = require('node:test')
 const tls = require('node:tls')
 
 const helper = require('#testlib/agent_helper.js')
-const { generateCerts, startTlsServer } = require('#testlib/tls-certs.js')
+const { createCertificate, generateCerts, startTlsServer } = require('#testlib/tls-certs.js')
 const TlsInventory = require('#agentlib/subscribers/core/tls-inventory.js')
 
 const { distinguishedName } = TlsInventory
@@ -84,7 +80,6 @@ test('TlsInventory', async (t) => {
   t.after(() => {
     servers.rsa.server.close()
     servers.ec.server.close()
-    fs.rmSync(certs.dir, { recursive: true, force: true })
   })
 
   t.beforeEach((ctx) => {
@@ -310,7 +305,7 @@ test('TlsInventory', async (t) => {
   })
 
   await t.test('should write the golden certificate subject exactly', () => {
-    const pem = fs.readFileSync(path.join(__dirname, 'fixtures', 'golden-dn-cert.pem'))
+    const { cert: pem } = createCertificate({ keyType: ['ec', { namedCurve: 'P-256' }], subject: '/C=US/emailAddress=a@x.test/O=Café/OU=Dept+CN=localhost', serial: '01' })
     const cert = new X509Certificate(pem)
     assert.equal(distinguishedName(cert.subject), 'OU=Dept+CN=localhost,O=Café,emailAddress=a@x.test,C=US')
     assert.equal(distinguishedName(cert.issuer), 'OU=Dept+CN=localhost,O=Café,emailAddress=a@x.test,C=US')
@@ -583,11 +578,8 @@ test('TlsInventory', async (t) => {
 
   await t.test('should record a certificate with an empty subject', async (t) => {
     const { agent, inventory } = t.nr
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'nr-tls-empty-'))
-    t.after(() => fs.rmSync(dir, { recursive: true, force: true }))
-    execFileSync('openssl', ['req', '-x509', '-newkey', 'ec', '-pkeyopt', 'ec_paramgen_curve:prime256v1', '-nodes',
-      '-keyout', 'k.pem', '-out', 'c.pem', '-subj', '/', '-days', '2', '-addext', 'subjectAltName=critical,DNS:localhost'], { cwd: dir, stdio: 'pipe' })
-    const server = await startTlsServer({ key: fs.readFileSync(path.join(dir, 'k.pem'), 'utf8'), chain: fs.readFileSync(path.join(dir, 'c.pem'), 'utf8') })
+    const { key, cert } = createCertificate({ keyType: ['ec', { namedCurve: 'P-256' }], subject: '/', serial: '01' })
+    const server = await startTlsServer({ key, chain: cert })
     t.after(() => server.server.close())
 
     const socket = await handshake({ inventory, port: server.port, certs, options: { ca: undefined, rejectUnauthorized: false } })

@@ -6,7 +6,6 @@
 'use strict'
 
 const assert = require('node:assert')
-const fs = require('node:fs')
 const http2 = require('node:http2')
 const https = require('node:https')
 const test = require('node:test')
@@ -47,7 +46,6 @@ test.before(() => {
 })
 
 test.after(() => {
-  fs.rmSync(certs.dir, { recursive: true, force: true })
   if (originalRejectUnauthorized === undefined) {
     delete process.env.NODE_TLS_REJECT_UNAUTHORIZED
   } else {
