@@ -18,10 +18,6 @@ const { generateCerts, startTlsServer } = require('#testlib/tls-certs.js')
 const certs = generateCerts()
 const originalRejectUnauthorized = process.env.NODE_TLS_REJECT_UNAUTHORIZED
 
-function inventoryOf() {
-  return shimmer._subscribers['nr:tls'].inventory
-}
-
 function eventsOf(agent, type) {
   return agent.customEventAggregator.events.toArray()
     .filter(([intrinsics]) => intrinsics.type === type)
@@ -77,7 +73,6 @@ test('with tls_instrumentation.enabled', async (t) => {
   await t.test('should record https.get handshakes', async (t) => {
     const { agent, rsa } = t.nr
     assert.equal(await get(`https://localhost:${rsa.port}/`, { ca: certs.ca }), 200)
-    inventoryOf().flush()
 
     const [details] = eventsOf(agent, 'SSLConnectionDetails')
     assert.equal(details.peerHostName, 'localhost')
@@ -98,7 +93,6 @@ test('with tls_instrumentation.enabled', async (t) => {
     const { agent, ec } = t.nr
     const response = await fetch(`https://localhost:${ec.port}/`)
     assert.equal(await response.text(), 'ok')
-    inventoryOf().flush()
 
     const [details] = eventsOf(agent, 'SSLConnectionDetails')
     assert.equal(details.peerHostName, 'localhost')
@@ -113,7 +107,6 @@ test('with tls_instrumentation.enabled', async (t) => {
     const { agent, rsa } = t.nr
     const socket = await rawConnect({ host: '127.0.0.1', port: rsa.port, servername: 'localhost', ca: certs.ca })
     socket.destroy()
-    inventoryOf().flush()
 
     const [details] = eventsOf(agent, 'SSLConnectionDetails')
     assert.equal(details.peerHostName, 'localhost')
@@ -127,7 +120,6 @@ test('with tls_instrumentation.enabled', async (t) => {
       s.on('error', reject)
     })
     socket.destroy()
-    inventoryOf().flush()
 
     const [details] = eventsOf(agent, 'SSLConnectionDetails')
     assert.equal(details.peerHostName, 'localhost')
@@ -139,7 +131,6 @@ test('with tls_instrumentation.enabled', async (t) => {
     for (let i = 0; i < 3; i++) {
       await get(`https://localhost:${rsa.port}/`, { ca: certs.ca, agent: false })
     }
-    inventoryOf().flush()
 
     assert.equal(eventsOf(agent, 'SSLConnectionDetails').length, 1)
     assert.equal(eventsOf(agent, 'SSLPeerCertificate').length, 2)
@@ -150,7 +141,6 @@ test('with tls_instrumentation.enabled', async (t) => {
     agent.customEventAggregator.add = () => { throw new Error('boom') }
 
     assert.equal(await get(`https://localhost:${rsa.port}/`, { ca: certs.ca }), 200)
-    assert.doesNotThrow(() => inventoryOf().flush())
   })
 
   await t.test('should record nothing when custom events are disabled', async (t) => {
@@ -158,7 +148,6 @@ test('with tls_instrumentation.enabled', async (t) => {
     agent.config.custom_insights_events.enabled = false
 
     assert.equal(await get(`https://localhost:${rsa.port}/`, { ca: certs.ca }), 200)
-    inventoryOf().flush()
     assert.equal(agent.customEventAggregator.length, 0)
   })
 })
@@ -170,7 +159,6 @@ test('with high security mode', async (t) => {
   await t.test('should record nothing', async (t) => {
     const { agent, rsa } = t.nr
     assert.equal(await get(`https://localhost:${rsa.port}/`, { ca: certs.ca }), 200)
-    inventoryOf().flush()
     assert.equal(agent.customEventAggregator.length, 0)
   })
 })

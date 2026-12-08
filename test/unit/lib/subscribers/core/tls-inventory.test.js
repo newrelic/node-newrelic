@@ -14,6 +14,7 @@ const helper = require('#testlib/agent_helper.js')
 const { generateCerts, startTlsServer } = require('#testlib/tls-certs.js')
 const TlsInventory = require('#agentlib/subscribers/core/tls-inventory.js')
 const logger = require('#agentlib/logger.js')
+const ownHosts = require('#agentlib/collector/own-hosts.js')
 
 const connect = tls.connect
 
@@ -55,7 +56,7 @@ async function snapshotOf({ inventory, agent, port, certs }) {
   const real = await handshake({ inventory, port, certs })
   const template = stubSocket(real)
   real.destroy()
-  inventory.flush()
+  inventory.stop()
   agent.customEventAggregator.clear()
   return template
 }
@@ -88,7 +89,6 @@ test('TlsInventory', async (t) => {
     const { agent, inventory } = t.nr
     const socket = await handshake({ inventory, port: servers.rsa.port, certs })
     socket.destroy()
-    inventory.flush()
 
     const [details, ...rest] = eventsOf(agent, 'SSLConnectionDetails')
     assert.equal(rest.length, 0)
@@ -129,7 +129,6 @@ test('TlsInventory', async (t) => {
     const { agent, inventory } = t.nr
     const socket = await handshake({ inventory, port: servers.ec.port, certs })
     socket.destroy()
-    inventory.flush()
 
     const [leaf] = eventsOf(agent, 'SSLPeerCertificate').filter((event) => event.sequence === 0)
     assert.equal(leaf.keyAlgorithm, 'EC')
@@ -142,7 +141,6 @@ test('TlsInventory', async (t) => {
     const { agent, inventory } = t.nr
     const socket = await handshake({ inventory, port: servers.rsa.port, certs, options: { maxVersion: 'TLSv1.2' } })
     socket.destroy()
-    inventory.flush()
 
     const [details] = eventsOf(agent, 'SSLConnectionDetails')
     assert.equal(details.protocolVersion, 'TLSv1.2')
@@ -162,21 +160,19 @@ test('TlsInventory', async (t) => {
     const socket = await snapshotOf({ inventory, agent, port: servers.rsa.port, certs })
     inventory.watch(socket, [{ host: 'localhost', port: 4444 }])
     socket.emit('secureConnect')
-    inventory.flush()
 
-    assert.equal(eventsOf(agent, 'SSLConnectionDetails')[0].keyExchangeGroup, 'X25519')
+    assert.equal(eventsOf(agent, 'SSLConnectionDetails')[0].keyExchangeGroup, 'x25519')
   })
 
-  await t.test('should omit unknown values instead of recording placeholders', async (t) => {
+  await t.test('should fall back to the address connected to when there is no host or SNI name', async (t) => {
     const { agent, inventory } = t.nr
     const socket = connect({ host: '127.0.0.1', port: servers.ec.port, ca: certs.ca, servername: '' })
     inventory.watch(socket, [{ port: servers.ec.port }])
     await new Promise((resolve) => socket.once('secureConnect', resolve))
     socket.destroy()
-    inventory.flush()
 
     const [details] = eventsOf(agent, 'SSLConnectionDetails')
-    assert.ok(!('peerHostName' in details))
+    assert.equal(details.peerHostName, '127.0.0.1')
     assert.equal(details.peerPort, servers.ec.port)
   })
 
@@ -186,37 +182,36 @@ test('TlsInventory', async (t) => {
       const socket = await handshake({ inventory, port: servers.rsa.port, certs })
       socket.destroy()
     }
-    inventory.flush()
 
     assert.equal(eventsOf(agent, 'SSLConnectionDetails').length, 1)
     assert.equal(eventsOf(agent, 'SSLPeerCertificate').length, 2)
   })
 
-  await t.test('should record a repeated connection again in the next window', async (t) => {
+  await t.test('should record a repeated connection again after an hour', async (t) => {
     const { agent, inventory } = t.nr
+    t.mock.timers.enable({ apis: ['Date'], now: Date.now() })
     for (let i = 0; i < 2; i++) {
       const socket = await handshake({ inventory, port: servers.rsa.port, certs })
       socket.destroy()
-      inventory.flush()
+      t.mock.timers.tick(60 * 60 * 1000)
     }
 
     assert.equal(eventsOf(agent, 'SSLConnectionDetails').length, 2)
   })
 
-  await t.test('should cap each event type at 1000 per window', async (t) => {
+  await t.test('should cap each event type at 100 per hour', async (t) => {
     const { agent, inventory } = t.nr
     const template = await snapshotOf({ inventory, agent, port: servers.rsa.port, certs })
 
-    for (let port = 10000; port < 11200; port++) {
+    for (let port = 10000; port < 10150; port++) {
       const socket = Object.assign(new EventEmitter(), template)
       inventory.watch(socket, [{ host: 'localhost', port }])
       socket.emit('secureConnect')
     }
-    inventory.flush()
 
     const added = agent.customEventAggregator.events.toArray()
-    assert.equal(added.filter(([i]) => i.type === 'SSLConnectionDetails').length, 1000)
-    assert.equal(added.filter(([i]) => i.type === 'SSLPeerCertificate').length, 1000)
+    assert.equal(added.filter(([i]) => i.type === 'SSLConnectionDetails').length, 100)
+    assert.equal(added.filter(([i]) => i.type === 'SSLPeerCertificate').length, 100)
   })
 
   await t.test('should truncate strings to 4096 characters', async (t) => {
@@ -224,7 +219,6 @@ test('TlsInventory', async (t) => {
     const socket = await snapshotOf({ inventory, agent, port: servers.rsa.port, certs })
     inventory.watch(socket, [{ host: 'h'.repeat(5000), port: 443 }])
     socket.emit('secureConnect')
-    inventory.flush()
 
     const [details] = eventsOf(agent, 'SSLConnectionDetails')
     assert.equal(details.peerHostName.length, 4096)
@@ -235,7 +229,6 @@ test('TlsInventory', async (t) => {
     agent.config.high_security = true
     const socket = await handshake({ inventory, port: servers.rsa.port, certs })
     socket.destroy()
-    inventory.flush()
 
     assert.equal(agent.customEventAggregator.length, 0)
   })
@@ -249,21 +242,58 @@ test('TlsInventory', async (t) => {
       disable()
       const socket = await handshake({ inventory, port: servers.rsa.port, certs })
       socket.destroy()
-      inventory.flush()
       assert.equal(agent.customEventAggregator.length, 0)
       agent.config.custom_insights_events.enabled = true
       agent.config.api.custom_events_enabled = true
     }
   })
 
-  await t.test('should drop staged events when recording is turned off before the window closes', async (t) => {
+  await t.test('should skip hosts the collector calls have used, such as a preconnect redirect host', async (t) => {
     const { agent, inventory } = t.nr
-    const socket = await handshake({ inventory, port: servers.rsa.port, certs })
-    socket.destroy()
-    agent.config.high_security = true
-    inventory.flush()
+    ownHosts.add('redirect.collector.test')
+    const socket = await snapshotOf({ inventory, agent, port: servers.rsa.port, certs })
+    inventory.watch(socket, [{ host: 'redirect.collector.test', port: 443 }])
+    socket.emit('secureConnect')
+    inventory.watch(Object.assign(new EventEmitter(), socket), [{ host: '127.0.0.1', servername: 'redirect.collector.test', port: 443 }])
 
+    assert.equal(socket.listenerCount('secureConnect'), 0)
     assert.equal(agent.customEventAggregator.length, 0)
+  })
+
+  await t.test('should prefer the SNI name over the host', async (t) => {
+    const { agent, inventory } = t.nr
+    const socket = await snapshotOf({ inventory, agent, port: servers.rsa.port, certs })
+    inventory.watch(socket, [{ host: '127.0.0.1', servername: 'sni.example', port: 443 }])
+    socket.emit('secureConnect')
+
+    assert.equal(eventsOf(agent, 'SSLConnectionDetails')[0].peerHostName, 'sni.example')
+  })
+
+  await t.test('should map runtime group names to IANA names and omit non-groups', async (t) => {
+    const { agent, inventory } = t.nr
+    const template = await snapshotOf({ inventory, agent, port: servers.rsa.port, certs })
+    const expected = { prime256v1: 'secp256r1', X25519: 'x25519', secp384r1: 'secp384r1', X25519MLKEM768: 'X25519MLKEM768', ffdhe2048: undefined }
+    let port = 20000
+    for (const [runtime, iana] of Object.entries(expected)) {
+      const socket = Object.assign(new EventEmitter(), template, { getEphemeralKeyInfo: () => { return { name: runtime } } })
+      inventory.watch(socket, [{ host: 'localhost', port }])
+      socket.emit('secureConnect')
+      const details = eventsOf(agent, 'SSLConnectionDetails').find((event) => event.peerPort === port)
+      assert.equal(details.keyExchangeGroup, iana, runtime)
+      port++
+    }
+  })
+
+  await t.test('should join multi-valued RDNs with + and no spaces', async (t) => {
+    const { agent, inventory } = t.nr
+    const multi = await startTlsServer(certs.multi)
+    const socket = await handshake({ inventory, port: multi.port, certs })
+    socket.destroy()
+    multi.server.close()
+
+    const [details] = eventsOf(agent, 'SSLConnectionDetails')
+    assert.match(details.principalName, /^(CN=localhost\+OU=Dept|OU=Dept\+CN=localhost),C=US$/)
+    assert.ok(!details.principalName.includes(' '))
   })
 
   await t.test('should skip the collector connection', async (t) => {
@@ -271,7 +301,6 @@ test('TlsInventory', async (t) => {
     agent.config.host = 'localhost'
     const socket = await handshake({ inventory, port: servers.rsa.port, certs })
     socket.destroy()
-    inventory.flush()
 
     assert.equal(agent.customEventAggregator.length, 0)
   })
@@ -280,7 +309,6 @@ test('TlsInventory', async (t) => {
     const { agent, inventory } = t.nr
     agent.customEventAggregator.add = () => { throw new Error('boom') }
     const socket = await handshake({ inventory, port: servers.rsa.port, certs })
-    assert.doesNotThrow(() => inventory.flush())
     assert.equal(socket.authorized, true)
     socket.destroy()
   })

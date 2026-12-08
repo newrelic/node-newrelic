@@ -45,6 +45,12 @@ test('TlsSubscriber', async (t) => {
     assert.equal(new TlsSubscriber({ agent, logger }).enabled, false)
   })
 
+  await t.test('should disable without having built an inventory', (t) => {
+    const agent = helper.loadMockedAgent()
+    t.nr = { agent }
+    assert.doesNotThrow(() => new TlsSubscriber({ agent, logger }).disable())
+  })
+
   await t.test('should wrap tls.connect and watch the sockets it returns', (t) => {
     const agent = helper.loadMockedAgent({ tls_instrumentation: { enabled: true } })
     t.nr = { agent }

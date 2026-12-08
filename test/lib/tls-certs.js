@@ -16,7 +16,7 @@ const SERIAL = '0x0abc'
 /**
  * Creates certificates with the `openssl` CLI: a P-384 root and two leaves it
  * signs. `rsa` is RSA-3072 with a multi-RDN subject and serial `0x0abc`; `ec`
- * is P-384. Both are valid for `localhost` and `127.0.0.1`.
+ * is P-384; `multi` is P-256 with a multi-valued RDN. Both are valid for `localhost` and `127.0.0.1`.
  *
  * @returns {object} The `dir` they were written to, the root certificate as
  * `ca`, and `rsa` and `ec`, each with `key` and `chain` (leaf then root) PEM.
@@ -40,7 +40,9 @@ function generateCerts() {
   const rsa = issue('rsa', ['rsa:3072'], '/C=US/O=Acme, Inc./OU=Platform/CN=localhost', SERIAL)
   const ec = issue('ec', ['ec', '-pkeyopt', 'ec_paramgen_curve:secp384r1'], '/CN=localhost', '0x1234')
 
-  return { dir, ca: read('ca.crt'), rsa, ec }
+  const multi = issue('multi', ['ec', '-pkeyopt', 'ec_paramgen_curve:prime256v1'], '/C=US/OU=Dept+CN=localhost', '0x5678')
+
+  return { dir, ca: read('ca.crt'), rsa, ec, multi }
 }
 
 /**
