@@ -301,6 +301,10 @@ test('with default properties', async (t) => {
     assert.equal(configuration.worker_threads.enabled, false)
   })
 
+  await t.test('should default tls_instrumentation.enabled to false', () => {
+    assert.equal(configuration.tls_instrumentation.enabled, false)
+  })
+
   await t.test('ai_monitoring defaults', () => {
     assert.equal(configuration.ai_monitoring.enabled, null)
     assert.equal(configuration.ai_monitoring.basic_telemetry.enabled, true)
