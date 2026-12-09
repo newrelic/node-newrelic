@@ -2381,7 +2381,6 @@
               "description": "If set to `true`, the agent will include attributes in transaction events."
             },
             "exclude": {
-              "x-newrelic-env-var": "NEW_RELIC_TRANSACTION_EVENTS_ATTRIBUTES_EXCLUDE",
               "type": "array",
               "items": {
                 "type": "string"
@@ -2390,7 +2389,6 @@
               "description": "A list containing prefixes of attributes to exclude from transaction events. You may supply * as a wildcard at the end of a prefix."
             },
             "include": {
-              "x-newrelic-env-var": "NEW_RELIC_TRANSACTION_EVENTS_ATTRIBUTES_INCLUDE",
               "type": "array",
               "items": {
                 "type": "string"
@@ -2503,13 +2501,13 @@
             "raw"
           ],
           "default": "obfuscated",
-          "description": "Controls whether SQL is recorded for datastore queries, and in what form. When set to `raw`, the query text is recorded as is. When set to `obfuscated`, literal values are replaced with `?` before the query is recorded. The SQL is attached to every query segment, so it appears in transaction traces and span events. Queries that take at least the `explain_threshold` also get a backtrace and, when the setting `slow_sql.enabled` is `true`, a slow query sample. When set to `off`, no SQL, backtraces, or slow query samples are recorded. When the setting `high_security` is `true`, this is forced to `obfuscated`."
+          "description": "Controls whether SQL is recorded for datastore queries, and in what form. When set to `raw`, the query text is recorded as is. When set to `obfuscated`, literal values are replaced with `?` before the query is recorded. The SQL is attached to every query segment, so it appears in transaction traces and span events. Queries that run for at least as long as the `explain_threshold` also get a backtrace and, when the setting `slow_sql.enabled` is `true`, a slow query sample. When set to `off`, no SQL, backtraces, or slow query samples are recorded. When the setting `high_security` is `true`, this is forced to `obfuscated`."
         },
         "top_n": {
           "x-newrelic-env-var": "NEW_RELIC_TRACER_TOP_N",
           "type": "integer",
           "default": 20,
-          "description": "Sets the maximum number of distinct transaction names the agent tracks when selecting slow transaction traces. Raising it spreads traces across more of your transactions, and lowering it concentrates them on fewer. Each harvest cycle, the agent sends at most one slow transaction trace (synthetics traces are collected separately), which is the slowest transaction that exceeds `transaction_threshold` and meets the following rules. A tracked name is only traced again when it is slower than the slowest trace previously collected for that name. Once the limit is reached, transactions with untracked names are not traced. A value of 0 is treated as 1. For the first five traces after startup the agent skips these rules. If no trace is collected for five consecutive harvest cycles, the agent clears its tracked names and starts over."
+          "description": "Sets the maximum number of distinct transaction names the agent tracks when selecting slow transaction traces. Raising it spreads traces across more of your transactions, and lowering it concentrates them on fewer. Each harvest cycle, the agent sends at most one slow transaction trace (synthetics traces are collected separately), which is the slowest transaction that exceeds `transaction_threshold` and meets these rules:\n- A transaction whose name is already tracked is only traced when it is slower than the slowest trace previously collected for that name.\n- Once `top_n` names are tracked, transactions with other names are not traced.\n\nThe agent skips these rules for the first five traces after startup. If no trace is collected for five consecutive harvest cycles, the agent clears its tracked names and starts over. A value of 0 is treated as 1."
         },
         "transaction_threshold": {
           "x-newrelic-env-var": "NEW_RELIC_TRACER_THRESHOLD",
