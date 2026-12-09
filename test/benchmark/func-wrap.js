@@ -8,7 +8,6 @@
 const benchmark = require('#testlib/benchmark.js')
 const helper = require('#testlib/agent_helper.js')
 const Shim = require('#agentlib/shim/shim.js')
-const shimmer = require('#agentlib/shimmer.js')
 
 const agent = helper.loadMockedAgent()
 const shim = new Shim(agent, 'test-module')
@@ -29,19 +28,6 @@ suite.add({
   fn: function () {
     const test = getTest()
     shim.wrap(test, 'func', function (shim, fn) {
-      return function () {
-        return fn.apply(this, arguments)
-      }
-    })
-    return test
-  }
-})
-
-suite.add({
-  name: 'shimmer.wrapMethod',
-  fn: function () {
-    const test = getTest()
-    shimmer.wrapMethod(test, 'test', 'func', function (fn) {
       return function () {
         return fn.apply(this, arguments)
       }
