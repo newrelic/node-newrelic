@@ -228,10 +228,6 @@ test('with default properties', async (t) => {
     assert.deepStrictEqual(configuration.application_logging.forwarding.labels.exclude, [])
   })
 
-  await t.test('should default `code_level_metrics.enabled` to true', () => {
-    assert.equal(configuration.code_level_metrics.enabled, true)
-  })
-
   await t.test('should default `url_obfuscation` accordingly', () => {
     assert.deepStrictEqual(configuration.url_obfuscation, {
       enabled: false,

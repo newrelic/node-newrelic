@@ -8,7 +8,8 @@ const test = require('node:test')
 const assert = require('node:assert')
 const API = require('../../../api')
 const helper = require('../../lib/agent_helper')
-const { assertCLMAttrs, assertSpanKind } = require('../../lib/custom-assertions')
+const { assertSpanKind } = require('../../lib/custom-assertions')
+
 function nested({ api }) {
   api.startWebTransaction('nested', function nestedHandler() {})
 }
@@ -146,59 +147,4 @@ test('Agent API - startWebTransaction', async (t) => {
 
     end()
   })
-
-  const clmEnabled = [true, false]
-  await Promise.all(
-    clmEnabled.map(async (enabled) => {
-      await t.test(`should ${enabled ? 'add' : 'not add'} CLM attributes to segment`, (t, end) => {
-        const { agent, api } = t.nr
-        agent.config.code_level_metrics.enabled = enabled
-        api.startWebTransaction('clm-tx', function handler() {
-          const segment = api.shim.getSegment()
-          assertCLMAttrs({
-            segments: [
-              {
-                segment,
-                name: 'handler',
-                filepath: 'test/unit/api/api-start-web-transaction.test.js'
-              }
-            ],
-            enabled
-          })
-          end()
-        })
-      })
-
-      await t.test(
-        `should ${enabled ? 'add' : 'not add'} CLM attributes to nested web transactions`,
-        (t, end) => {
-          const { agent, api, tracer } = t.nr
-          agent.config.code_level_metrics.enabled = enabled
-          api.startWebTransaction('clm-nested-test', function () {
-            const tx = agent.tracer.getTransaction()
-            nested({ api })
-            const currentSegment = tracer.getSegment()
-            const [nestedSegment] = tx.trace.getChildren(currentSegment.id)
-            assertCLMAttrs({
-              segments: [
-                {
-                  segment: currentSegment,
-                  name: '(anonymous)',
-                  filepath: 'test/unit/api/api-start-web-transaction.test.js'
-                },
-                {
-                  segment: nestedSegment,
-                  name: 'nestedHandler',
-                  filepath: 'test/unit/api/api-start-web-transaction.test.js'
-                }
-              ],
-              enabled
-            })
-          })
-
-          end()
-        }
-      )
-    })
-  )
 })

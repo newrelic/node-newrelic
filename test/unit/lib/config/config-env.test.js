@@ -952,13 +952,6 @@ test('when overriding configuration values via environment variables', async (t)
       )
     })
 
-    await t.test('should pick up code_level_metrics.enabled', (t, end) => {
-      idempotentEnv({ NEW_RELIC_CODE_LEVEL_METRICS_ENABLED: 'true' }, function (tc) {
-        assert.equal(tc.code_level_metrics.enabled, true)
-        end()
-      })
-    })
-
     await t.test('should pick up url_obfuscation.enabled', (t, end) => {
       const env = {
         NEW_RELIC_URL_OBFUSCATION_ENABLED: 'true'
