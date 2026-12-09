@@ -8,7 +8,6 @@
 const test = require('node:test')
 const dc = require('node:diagnostics_channel')
 const fs = require('node:fs')
-const Module = require('node:module')
 const os = require('node:os')
 const path = require('node:path')
 const { spawnSync } = require('node:child_process')
@@ -159,40 +158,37 @@ test('resolves userland package when published from a Node.js bundled module', (
 })
 
 /**
- * Creates a temporary directory containing a `semver` package manifest with
- * the given version. The directory is removed when the test ends.
+ * Creates a temporary directory with the given packages installed in its
+ * `node_modules`. The directory is removed when the test ends.
  *
  * @param {object} t The test context.
- * @param {string|null} version The `semver` version to install, or `null` to
- * create an empty directory.
+ * @param {object} [packages] Map of package name to package manifest.
  * @returns {string} The directory path.
  */
-function makeAppRoot(t, version) {
+function makeAppRoot(t, packages = {}) {
   const appRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'nr-resolve-version-'))
   t.after(() => {
     fs.rmSync(appRoot, { recursive: true, force: true })
   })
-  if (version !== null) {
-    const pkgDir = path.join(appRoot, 'node_modules', 'semver')
+  for (const [name, manifest] of Object.entries(packages)) {
+    const pkgDir = path.join(appRoot, 'node_modules', name)
     fs.mkdirSync(pkgDir, { recursive: true })
-    fs.writeFileSync(
-      path.join(pkgDir, 'package.json'),
-      JSON.stringify({ name: 'semver', version })
-    )
+    fs.writeFileSync(path.join(pkgDir, 'package.json'), JSON.stringify({ name, ...manifest }))
   }
   return appRoot
 }
 
 /**
- * Writes an entry script into `entryDir` that resolves the `semver` version
- * as if published from a Node.js bundled module, then runs it from `cwd`.
+ * Writes an entry script into `entryDir` that resolves a package version as
+ * if published from a Node.js bundled module, then runs it from `cwd`.
  *
  * @param {object} params Function parameters.
  * @param {string} params.entryDir Directory to write the entry script into.
  * @param {string} params.cwd Working directory to run the entry script from.
- * @returns {object} The `spawnSync` result.
+ * @param {string} [params.specifier] The package to resolve the version of.
+ * @returns {object} The resolved version and the warnings that were logged.
  */
-function runEntry({ entryDir, cwd }) {
+function runEntry({ entryDir, cwd, specifier = 'semver' }) {
   const resolverPath = require.resolve('#agentlib/subscribers/resolve-package-version.js')
   const entry = path.join(entryDir, 'index.js')
   fs.writeFileSync(entry, `
@@ -201,53 +197,53 @@ function runEntry({ entryDir, cwd }) {
       '    at Channel.publish (node:diagnostics_channel:186:9)',
       '    at new Request (node:internal/deps/undici/undici:2914:27)'
     ]
-    console.log(resolvePackageVersion('semver', {
-      logger: { warn() {}, trace() {} },
+    const warn = []
+    const version = resolvePackageVersion(${JSON.stringify(specifier)}, {
+      logger: { warn(...args) { warn.push(args) }, trace() {} },
       getStack: () => stack
-    }))
+    })
+    console.log(JSON.stringify({ version, warn }))
   `)
-  return spawnSync(process.execPath, [entry], { cwd, encoding: 'utf8' })
+  const result = spawnSync(process.execPath, [entry], { cwd, encoding: 'utf8' })
+  if (result.status !== 0) {
+    throw Error(`entry script failed: ${result.stderr}`)
+  }
+  return JSON.parse(result.stdout)
 }
 
 test('resolves the app copy from the entry point directory over cwd and the agent copy', (t) => {
   // The agent has its own `semver` install, and the process is started from
   // a directory with yet another copy. The entry point's copy must win.
-  const appRoot = makeAppRoot(t, '99.0.0')
-  const otherCwd = makeAppRoot(t, '98.0.0')
-  const result = runEntry({ entryDir: appRoot, cwd: otherCwd })
-  t.assert.equal(result.status, 0, result.stderr)
-  t.assert.equal(result.stdout, '99.0.0\n')
+  const appRoot = makeAppRoot(t, { semver: { version: '99.0.0' } })
+  const otherCwd = makeAppRoot(t, { semver: { version: '98.0.0' } })
+  const { version } = runEntry({ entryDir: appRoot, cwd: otherCwd })
+  t.assert.equal(version, '99.0.0')
   t.assert.notEqual(require('semver/package.json').version, '99.0.0')
 })
 
 test('falls back to cwd when the entry point directory has no app copy', (t) => {
-  const entryDir = makeAppRoot(t, null)
-  const appRoot = makeAppRoot(t, '99.0.0')
-  const result = runEntry({ entryDir, cwd: appRoot })
-  t.assert.equal(result.status, 0, result.stderr)
-  t.assert.equal(result.stdout, '99.0.0\n')
+  const entryDir = makeAppRoot(t)
+  const appRoot = makeAppRoot(t, { semver: { version: '99.0.0' } })
+  const { version } = runEntry({ entryDir, cwd: appRoot })
+  t.assert.equal(version, '99.0.0')
+})
+
+test('resolves a package whose exports do not expose its manifest', (t) => {
+  const appRoot = makeAppRoot(t, {
+    semver: { version: '99.0.0', exports: { '.': './index.js' } }
+  })
+  const { version, warn } = runEntry({ entryDir: appRoot, cwd: appRoot })
+  t.assert.equal(version, '99.0.0')
+  t.assert.deepStrictEqual(warn, [])
 })
 
 test('resolves the Node.js bundled undici version when undici is not installed', (t) => {
-  // Simulate an app that only uses the global `fetch`: undici is installed in
-  // this repo, so hide its manifest from module resolution.
-  const resolveFilename = Module._resolveFilename
-  Module._resolveFilename = function (request, ...rest) {
-    if (request === 'undici/package.json') {
-      throw Object.assign(new Error(`Cannot find module '${request}'`), { code: 'MODULE_NOT_FOUND' })
-    }
-    return resolveFilename.call(this, request, ...rest)
-  }
-  t.after(() => {
-    Module._resolveFilename = resolveFilename
-  })
-
-  const result = resolvePackageVersion('undici', {
-    ...t.nr,
-    getStack: bundledPublisherStack
-  })
-  t.assert.equal(result, process.versions.undici)
-  t.assert.deepStrictEqual(t.nr.logs.warn, [
+  // Simulate an app that only uses the global `fetch`: neither the entry
+  // point directory nor cwd has an undici install.
+  const appRoot = makeAppRoot(t)
+  const { version, warn } = runEntry({ entryDir: appRoot, cwd: appRoot, specifier: 'undici' })
+  t.assert.equal(version, process.versions.undici)
+  t.assert.deepStrictEqual(warn, [
     [
       { moduleSpecifier: 'undici' },
       'Could not resolve module path. Possibly a built-in or Node.js bundled module.'
