@@ -124,7 +124,7 @@ class Bootstrap {
    * instrumentation agent and assigns the public API as the ultimate
    * export returned to the user.
    *
-   * When successful, `require.__NR_cache` (or whatever cache object was
+   * When successful, `require.cache.__NR_cache` (or whatever cache object was
    * provided at construction) will have the public API instance assigned to it
    * as a side effect.
    *
