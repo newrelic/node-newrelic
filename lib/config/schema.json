@@ -2369,14 +2369,16 @@
     },
     "transaction_events": {
       "type": "object",
+      "description": "Settings for transaction events. The agent records one `Transaction` event for each completed transaction, which can be queried with NRQL and used in dashboards and alerts. Each event includes the transaction name, timing, and error status, along with agent and custom attributes.",
       "properties": {
         "attributes": {
           "type": "object",
+          "description": "Settings for filtering which attributes are included on transaction events. These rules apply in addition to the global `attributes` settings.",
           "properties": {
             "enabled": {
               "type": "boolean",
               "default": true,
-              "description": "If `true`, the agent captures attributes from transaction events."
+              "description": "If set to `true`, the agent will include attributes in transaction events."
             },
             "exclude": {
               "type": "array",
@@ -2384,7 +2386,7 @@
                 "type": "string"
               },
               "default": [],
-              "description": "Prefix of attributes to exclude in transaction events. Allows * as wildcard at end. env NEW_RELIC_TRANSACTION_EVENTS_ATTRIBUTES_EXCLUDE"
+              "description": "A list containing prefixes of attributes to exclude from transaction events. You may supply * as a wildcard at the end of a prefix."
             },
             "include": {
               "type": "array",
@@ -2392,7 +2394,7 @@
                 "type": "string"
               },
               "default": [],
-              "description": "Prefix of attributes to include in transaction events. Allows * as wildcard at end. env NEW_RELIC_TRANSACTION_EVENTS_ATTRIBUTES_INCLUDE"
+              "description": "A list containing prefixes of attributes to include in transaction events. You may supply * as a wildcard at the end of a prefix."
             }
           },
           "additionalProperties": true
@@ -2400,7 +2402,7 @@
         "enabled": {
           "type": "boolean",
           "default": true,
-          "description": "If this is disabled, the agent does not collect, nor try to send, analytic data."
+          "description": "If set to `true`, the agent will collect transaction events and send them to New Relic."
         },
         "max_samples_stored": {
           "type": "integer",
@@ -2408,19 +2410,20 @@
           "description": "The agent will collect all events up to this number per minute. If there are more than that, a statistical sampling will be collected."
         }
       },
-      "additionalProperties": true,
-      "description": "Transaction Events Transaction events are sent to New Relic Insights. This event data includes transaction timing, transaction name, and any custom parameters. Read more here: http://newrelic.com/insights"
+      "additionalProperties": true
     },
     "transaction_segments": {
       "type": "object",
+      "description": "Settings for transaction trace segments, the individual operations (such as function calls, external requests, and datastore queries) that make up a transaction trace.",
       "properties": {
         "attributes": {
           "type": "object",
+          "description": "Settings for filtering which attributes are included on transaction trace segments. These rules apply in addition to the global `attributes` settings.",
           "properties": {
             "enabled": {
               "type": "boolean",
               "default": true,
-              "description": "If `true`, the agent captures attributes from transaction segments."
+              "description": "If set to `true`, the agent will include attributes on transaction trace segments."
             },
             "exclude": {
               "type": "array",
@@ -2428,7 +2431,7 @@
                 "type": "string"
               },
               "default": [],
-              "description": "Prefix of attributes to exclude in transaction segments. Allows * as wildcard at end."
+              "description": "A list containing prefixes of attributes to exclude from transaction trace segments. You may supply * as a wildcard at the end of a prefix."
             },
             "include": {
               "type": "array",
@@ -2436,25 +2439,26 @@
                 "type": "string"
               },
               "default": [],
-              "description": "Prefix of attributes to include in transaction segments. Allows * as wildcard at end."
+              "description": "A list containing prefixes of attributes to include in transaction trace segments. You may supply * as a wildcard at the end of a prefix."
             }
           },
           "additionalProperties": true
         }
       },
-      "additionalProperties": true,
-      "description": "Controls the behavior of transaction segments produced by the agent."
+      "additionalProperties": true
     },
     "transaction_tracer": {
       "type": "object",
+      "description": "Settings for collecting slow transaction traces. The `record_sql` and `explain_threshold` settings also control SQL recording and slow query samples for datastore queries.",
       "properties": {
         "attributes": {
           "type": "object",
+          "description": "Settings for filtering which attributes are included in transaction traces. These rules apply in addition to the global `attributes` settings.",
           "properties": {
             "enabled": {
               "type": "boolean",
               "default": true,
-              "description": "If `true`, the agent captures attributes from transaction traces."
+              "description": "If set to `true`, the agent will include attributes in transaction traces."
             },
             "exclude": {
               "type": "array",
@@ -2462,7 +2466,7 @@
                 "type": "string"
               },
               "default": [],
-              "description": "Prefix of attributes to exclude from transaction traces. Allows * as wildcard at end."
+              "description": "A list containing prefixes of attributes to exclude from transaction traces. You may supply * as a wildcard at the end of a prefix."
             },
             "include": {
               "type": "array",
@@ -2470,7 +2474,7 @@
                 "type": "string"
               },
               "default": [],
-              "description": "Prefix of attributes to include in transaction traces. Allows * as wildcard at end."
+              "description": "A list containing prefixes of attributes to include in transaction traces. You may supply * as a wildcard at the end of a prefix."
             }
           },
           "additionalProperties": true
@@ -2479,23 +2483,13 @@
           "x-newrelic-env-var": "NEW_RELIC_TRACER_ENABLED",
           "type": "boolean",
           "default": true,
-          "description": "Whether to collect & submit slow transaction traces to New Relic. The instrumentation is loaded regardless of this setting, as it's necessary to gather metrics. Disable the agent to prevent the instrumentation from loading."
+          "description": "If set to `true`, the agent will collect slow transaction traces and send them to New Relic. When set to `false`, transactions are still instrumented, because metrics, events, and spans depend on them; only trace collection stops. To stop instrumentation entirely, disable the agent."
         },
-        "transaction_threshold": {
-          "x-newrelic-env-var": "NEW_RELIC_TRACER_THRESHOLD",
-          "x-newrelic-coerce": "numericOrString",
-          "type": [
-            "number",
-            "string"
-          ],
-          "default": "apdex_f",
-          "description": "Sets the time, in seconds, for a transaction to be considered slow. When a transaction exceeds this threshold, a transaction trace will be recorded. When set to 'apdex_f', the threshold will be set to 4 * apdex_t, which with a default apdex_t value of 500 milliseconds will be 2 seconds. If a number is provided, it is set in seconds."
-        },
-        "top_n": {
-          "x-newrelic-env-var": "NEW_RELIC_TRACER_TOP_N",
+        "explain_threshold": {
+          "x-newrelic-env-var": "NEW_RELIC_EXPLAIN_THRESHOLD",
           "type": "integer",
-          "default": 20,
-          "description": "Increase this parameter to increase the diversity of the slow transaction traces recorded by your application over time. Confused? Read on. Transactions are named based on the request (see the README for the details of how requests are mapped to transactions), and top_n refers to the \"top n slowest transactions\" grouped by these names. The module will only replace a recorded trace with a new trace if the new trace is slower than the previous slowest trace of that name. The default value for this setting is 20, as the transaction trace view page also defaults to showing the 20 slowest transactions. If you want to record the absolute slowest transaction over the last minute, set top_n to 0 or 1. This used to be the default, and has a problem in that it will allow one very slow route to dominate your slow transaction traces. The module will always record at least 5 different slow transactions in the reporting periods after it starts up, and will reset its internal slow trace aggregator if no slow transactions have been recorded for the last 5 harvest cycles, restarting the aggregation process. env NEW_RELIC_TRACER_TOP_N"
+          "default": 500,
+          "description": "Sets the minimum duration, in milliseconds, that a query must take to be \nconsidered slow. Slow queries have a backtrace attached to their segment and, \nwhen `slow_sql.enabled` is `true`, are collected as slow query samples. SQL is \nrecorded on every query segment regardless of this threshold. This setting has \nno effect when `record_sql` is `off`. Despite its name, the agent does not run \nexplain plans."
         },
         "record_sql": {
           "x-newrelic-env-var": "NEW_RELIC_RECORD_SQL",
@@ -2507,13 +2501,23 @@
             "raw"
           ],
           "default": "obfuscated",
-          "description": "This option affects both slow-queries and record_sql for transaction traces. It can have one of 3 values: 'off', 'obfuscated' or 'raw' When it is 'off' no slow queries will be captured, and backtraces and sql will not be included in transaction traces. If it is 'raw' or 'obfuscated' and other criteria (slow_sql.enabled etc) are met for a query. The raw or obfuscated sql will be included in the transaction trace and a slow query sample will be collected."
+          "description": "Controls whether SQL is recorded for datastore queries, and in what form. When set to `raw`, the query text is recorded as is. When set to `obfuscated`, literal values are replaced with `?` before the query is recorded. The SQL is attached to every query segment, so it appears in transaction traces and span events. Queries that run for at least as long as the `explain_threshold` also get a backtrace and, when the setting `slow_sql.enabled` is `true`, a slow query sample. When set to `off`, no SQL, backtraces, or slow query samples are recorded. When the setting `high_security` is `true`, this is forced to `obfuscated`."
         },
-        "explain_threshold": {
-          "x-newrelic-env-var": "NEW_RELIC_EXPLAIN_THRESHOLD",
+        "top_n": {
+          "x-newrelic-env-var": "NEW_RELIC_TRACER_TOP_N",
           "type": "integer",
-          "default": 500,
-          "description": "This option affects both slow-queries and record_sql for transaction traces. This is the minimum duration a query must take (in ms) for it to be considered for for slow query and inclusion in transaction traces."
+          "default": 20,
+          "description": "Sets the maximum number of distinct transaction names the agent tracks when selecting slow transaction traces. Raising it spreads traces across more of your transactions, and lowering it concentrates them on fewer. Each harvest cycle, the agent sends at most one slow transaction trace (synthetics traces are collected separately), which is the slowest transaction that exceeds `transaction_threshold` and meets these rules:\n- A transaction whose name is already tracked is only traced when it is slower than the slowest trace previously collected for that name.\n- Once `top_n` names are tracked, transactions with other names are not traced.\n\nThe agent skips these rules for the first five traces after startup. If no trace is collected for five consecutive harvest cycles, the agent clears its tracked names and starts over. A value of 0 is treated as 1."
+        },
+        "transaction_threshold": {
+          "x-newrelic-env-var": "NEW_RELIC_TRACER_THRESHOLD",
+          "x-newrelic-coerce": "numericOrString",
+          "type": [
+            "number",
+            "string"
+          ],
+          "default": "apdex_f",
+          "description": "Sets the duration, in seconds, at which a transaction is considered slow and becomes eligible for a transaction trace. When set to `apdex_f`, the threshold is four times `apdex_t`. With a server-side `apdex_t` of 500 milliseconds, the threshold is 2 seconds. Any value that is not a number is treated as `apdex_f`."
         }
       },
       "additionalProperties": true
