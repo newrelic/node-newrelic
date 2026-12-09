@@ -7,7 +7,9 @@
 
 const test = require('node:test')
 const dc = require('node:diagnostics_channel')
+const fs = require('node:fs')
 const Module = require('node:module')
+const os = require('node:os')
 const path = require('node:path')
 const { spawnSync } = require('node:child_process')
 const resolvePackageVersion = require('#agentlib/subscribers/resolve-package-version.js')
@@ -154,6 +156,41 @@ test('resolves userland package when published from a Node.js bundled module', (
   })
   t.assert.equal(result, require('semver/package.json').version)
   t.assert.deepStrictEqual(t.nr.logs.warn, [])
+})
+
+test('resolves the app copy over the agent copy when published from a Node.js bundled module', (t) => {
+  // The agent has its own `semver` install. Build an app root with a
+  // different `semver` version and verify that one is reported.
+  const appRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'nr-resolve-version-'))
+  t.after(() => {
+    fs.rmSync(appRoot, { recursive: true, force: true })
+  })
+  const pkgDir = path.join(appRoot, 'node_modules', 'semver')
+  fs.mkdirSync(pkgDir, { recursive: true })
+  fs.writeFileSync(
+    path.join(pkgDir, 'package.json'),
+    JSON.stringify({ name: 'semver', version: '99.0.0' })
+  )
+
+  const resolverPath = require.resolve('#agentlib/subscribers/resolve-package-version.js')
+  const script = `
+    const resolvePackageVersion = require(process.argv[1])
+    const stack = [
+      '    at Channel.publish (node:diagnostics_channel:186:9)',
+      '    at new Request (node:internal/deps/undici/undici:2914:27)'
+    ]
+    console.log(resolvePackageVersion('semver', {
+      logger: { warn() {}, trace() {} },
+      getStack: () => stack
+    }))
+  `
+  const result = spawnSync(process.execPath, ['-e', script, resolverPath], {
+    cwd: appRoot,
+    encoding: 'utf8'
+  })
+  t.assert.equal(result.status, 0, result.stderr)
+  t.assert.equal(result.stdout, '99.0.0\n')
+  t.assert.notEqual(require('semver/package.json').version, '99.0.0')
 })
 
 test('resolves the Node.js bundled undici version when undici is not installed', (t) => {
