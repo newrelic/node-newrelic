@@ -158,23 +158,45 @@ test('resolves userland package when published from a Node.js bundled module', (
   t.assert.deepStrictEqual(t.nr.logs.warn, [])
 })
 
-test('resolves the app copy over the agent copy when published from a Node.js bundled module', (t) => {
-  // The agent has its own `semver` install. Build an app root with a
-  // different `semver` version and verify that one is reported.
+/**
+ * Creates a temporary directory containing a `semver` package manifest with
+ * the given version. The directory is removed when the test ends.
+ *
+ * @param {object} t The test context.
+ * @param {string|null} version The `semver` version to install, or `null` to
+ * create an empty directory.
+ * @returns {string} The directory path.
+ */
+function makeAppRoot(t, version) {
   const appRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'nr-resolve-version-'))
   t.after(() => {
     fs.rmSync(appRoot, { recursive: true, force: true })
   })
-  const pkgDir = path.join(appRoot, 'node_modules', 'semver')
-  fs.mkdirSync(pkgDir, { recursive: true })
-  fs.writeFileSync(
-    path.join(pkgDir, 'package.json'),
-    JSON.stringify({ name: 'semver', version: '99.0.0' })
-  )
+  if (version !== null) {
+    const pkgDir = path.join(appRoot, 'node_modules', 'semver')
+    fs.mkdirSync(pkgDir, { recursive: true })
+    fs.writeFileSync(
+      path.join(pkgDir, 'package.json'),
+      JSON.stringify({ name: 'semver', version })
+    )
+  }
+  return appRoot
+}
 
+/**
+ * Writes an entry script into `entryDir` that resolves the `semver` version
+ * as if published from a Node.js bundled module, then runs it from `cwd`.
+ *
+ * @param {object} params Function parameters.
+ * @param {string} params.entryDir Directory to write the entry script into.
+ * @param {string} params.cwd Working directory to run the entry script from.
+ * @returns {object} The `spawnSync` result.
+ */
+function runEntry({ entryDir, cwd }) {
   const resolverPath = require.resolve('#agentlib/subscribers/resolve-package-version.js')
-  const script = `
-    const resolvePackageVersion = require(process.argv[1])
+  const entry = path.join(entryDir, 'index.js')
+  fs.writeFileSync(entry, `
+    const resolvePackageVersion = require(${JSON.stringify(resolverPath)})
     const stack = [
       '    at Channel.publish (node:diagnostics_channel:186:9)',
       '    at new Request (node:internal/deps/undici/undici:2914:27)'
@@ -183,14 +205,27 @@ test('resolves the app copy over the agent copy when published from a Node.js bu
       logger: { warn() {}, trace() {} },
       getStack: () => stack
     }))
-  `
-  const result = spawnSync(process.execPath, ['-e', script, resolverPath], {
-    cwd: appRoot,
-    encoding: 'utf8'
-  })
+  `)
+  return spawnSync(process.execPath, [entry], { cwd, encoding: 'utf8' })
+}
+
+test('resolves the app copy from the entry point directory over cwd and the agent copy', (t) => {
+  // The agent has its own `semver` install, and the process is started from
+  // a directory with yet another copy. The entry point's copy must win.
+  const appRoot = makeAppRoot(t, '99.0.0')
+  const otherCwd = makeAppRoot(t, '98.0.0')
+  const result = runEntry({ entryDir: appRoot, cwd: otherCwd })
   t.assert.equal(result.status, 0, result.stderr)
   t.assert.equal(result.stdout, '99.0.0\n')
   t.assert.notEqual(require('semver/package.json').version, '99.0.0')
+})
+
+test('falls back to cwd when the entry point directory has no app copy', (t) => {
+  const entryDir = makeAppRoot(t, null)
+  const appRoot = makeAppRoot(t, '99.0.0')
+  const result = runEntry({ entryDir, cwd: appRoot })
+  t.assert.equal(result.status, 0, result.stderr)
+  t.assert.equal(result.stdout, '99.0.0\n')
 })
 
 test('resolves the Node.js bundled undici version when undici is not installed', (t) => {
