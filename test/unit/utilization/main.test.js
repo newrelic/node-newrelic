@@ -10,6 +10,7 @@ const assert = require('node:assert')
 
 const helper = require('#testlib/agent_helper.js')
 const { getVendors } = require('#agentlib/utilization/index.js')
+const dockerInfo = require('#agentlib/utilization/docker-info.js')
 
 describe('getVendors', () => {
   test.beforeEach(function (ctx) {
@@ -331,6 +332,7 @@ describe('getVendors', () => {
       'uppercase hex DockerId': APP_ID.toUpperCase(),
       'short hex DockerId': APP_ID.slice(0, 63),
       'long hex DockerId': APP_ID + '0',
+      'empty DockerId': '',
       'non-string DockerId': 12345
     }
     for (const [name, ecsDockerId] of Object.entries(keepCases)) {
@@ -360,7 +362,7 @@ describe('getVendors', () => {
       agent.config.utilization.detect_docker = false
       const vendors = await getVendors(agent, {
         vendorDataFuncs: {
-          docker: require('#agentlib/utilization/docker-info.js').getVendorInfo,
+          docker: dockerInfo.getVendorInfo,
           ecs(agentArg, cb) {
             cb(null, { ecsDockerId: APP_ID })
           }
