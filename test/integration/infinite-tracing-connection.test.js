@@ -76,15 +76,11 @@ const infiniteTracingService = grpc.loadPackageDefinition(packageDefinition).com
   test(`Infinite tracing - Batching Connection Handling ${JSON.stringify(config)}`, async (t) => {
     t.beforeEach(async (ctx) => {
       ctx.nr = {}
-      // Currently test-only configuration
-      ctx.nr.origEnv = process.env.NEWRELIC_GRPCCONNECTION_CA
-      process.env.NEWRELIC_GRPCCONNECTION_CA = cert.certificate
       await testSetup(ctx, config)
     })
 
     t.afterEach(async (ctx) => {
-      const { agent, collector, origEnv, server } = ctx.nr
-      process.env.NEWRELIC_GRPCCONNECTION_CA = origEnv
+      const { agent, collector, server } = ctx.nr
       helper.unloadAgent(agent)
 
       const pending = collector.pendingHandlers()
@@ -226,15 +222,11 @@ const infiniteTracingService = grpc.loadPackageDefinition(packageDefinition).com
   test('should retry a failed batch', async (t) => {
     const plan = tspl(t, { plan: 11 })
     t.nr = { error: true }
-    // Currently test-only configuration
-    t.nr.origEnv = process.env.NEWRELIC_GRPCCONNECTION_CA
-    process.env.NEWRELIC_GRPCCONNECTION_CA = cert.certificate
     await testSetup(t, config)
     const { agent, startingEndpoints } = t.nr
 
     t.after(async (ctx) => {
-      const { agent, collector, origEnv, server } = ctx.nr
-      process.env.NEWRELIC_GRPCCONNECTION_CA = origEnv
+      const { agent, collector, server } = ctx.nr
       helper.unloadAgent(agent)
 
       const pending = collector.pendingHandlers()
@@ -350,7 +342,10 @@ function recordSpanBatch(ctx, stream) {
 }
 
 async function testSetup(ctx, config) {
-  const collector = new Collector({ runId: INITIAL_RUN_ID })
+  // The collector and the gRPC server share a certificate because
+  // `certificates` (set by `collector.agentConfig`) is the only trust store
+  // used for both connections.
+  const collector = new Collector({ runId: INITIAL_RUN_ID, cert })
   await collector.listen()
   ctx.nr.collector = collector
   const mockRequest = createMockRequest(collector)
