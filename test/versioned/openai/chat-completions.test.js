@@ -158,6 +158,41 @@ test('chat.completions.create', async (t) => {
     })
   })
 
+  await t.test('should create chat completion message and summary when message content is an array of content parts', (t, end) => {
+    const { client, agent } = t.nr
+    helper.runInTransaction(agent, async (tx) => {
+      const model = 'gpt-3.5-turbo-0613'
+      const content = 'You are a mathematician.'
+      await client.chat.completions.create({
+        max_tokens: 100,
+        temperature: 0.5,
+        model,
+        messages: [
+          { role: 'user', content: [{ type: 'text', text: content }] },
+          { role: 'user', content: [{ type: 'text', text: 'What does 1 plus 1 equal?' }] }
+        ]
+      })
+
+      const events = agent.customEventAggregator.events.toArray()
+      assert.equal(events.length, 4, 'should create a chat completion message and summary event')
+      const chatMsgs = events.filter(([{ type }]) => type === 'LlmChatCompletionMessage')
+      assertChatCompletionMessages({
+        tx,
+        chatMsgs,
+        model,
+        id: 'chatcmpl-87sb95K4EF2nuJRcTs43Tm9ntTeat',
+        resContent: '1 plus 2 is 3.',
+        reqContent: content
+      })
+
+      const chatSummary = events.filter(([{ type }]) => type === 'LlmChatCompletionSummary')[0]
+      assertChatCompletionSummary({ tx, model, chatSummary })
+
+      tx.end()
+      end()
+    })
+  })
+
   await t.test('should have not create LlmChatCompletionMessage for an outgoing tool call', (t, end) => {
     const { client, agent } = t.nr
     helper.runInTransaction(agent, async(tx) => {
