@@ -5,6 +5,7 @@
 
 'use strict'
 const assert = require('node:assert')
+const { randomUUID } = require('node:crypto')
 const DESTINATIONS = require('../../../lib/config/attribute-filter').DESTINATIONS
 const params = require('../../lib/params')
 const metrics = require('../../lib/metrics_helper')
@@ -13,8 +14,13 @@ const { assertMetrics, assertSegments, assertSpanKind } = require('./../../lib/c
 const CON_STRING = 'amqp://' + params.rabbitmq_host + ':' + params.rabbitmq_port
 exports.CON_STRING = CON_STRING
 exports.CON_OBJECT = { protocol: 'amqp', hostname: params.rabbitmq_host, port: params.rabbitmq_port }
-exports.DIRECT_EXCHANGE = 'test-direct-exchange'
-exports.FANOUT_EXCHANGE = 'test-fanout-exchange'
+// The versioned runner executes test files in parallel against a shared
+// broker. Suffix the exchanges and routing key with a per-process id so one
+// process's publishes are never routed to another process's queues.
+const RUN_ID = randomUUID()
+exports.DIRECT_EXCHANGE = `test-direct-exchange-${RUN_ID}`
+exports.FANOUT_EXCHANGE = `test-fanout-exchange-${RUN_ID}`
+exports.ROUTING_KEY = `consume-tx-key-${RUN_ID}`
 
 exports.verifySubscribe = verifySubscribe
 exports.verifyConsumeTransaction = verifyConsumeTransaction
@@ -26,6 +32,7 @@ exports.verifyPurge = verifyPurge
 exports.verifySendToQueue = verifySendToQueue
 exports.verifyTransaction = verifyTransaction
 exports.getChannel = getChannel
+exports.deleteExchanges = deleteExchanges
 
 function verifySubscribe(tx, exchange, routingKey, segments) {
   segments = segments ?? [`MessageBroker/RabbitMQ/Exchange/Produce/Named/${exchange}`]
@@ -297,4 +304,17 @@ function getChannel(amqplib, cb) {
       })
     })
   }
+}
+
+/**
+ * Deletes the per-process exchanges so they do not accumulate on the broker.
+ *
+ * @param {object} amqplib The promise based `amqplib` module.
+ * @returns {Promise<void>} Resolves when the exchanges have been deleted.
+ */
+async function deleteExchanges(amqplib) {
+  const { connection, channel } = await getChannel(amqplib)
+  await channel.deleteExchange(exports.DIRECT_EXCHANGE)
+  await channel.deleteExchange(exports.FANOUT_EXCHANGE)
+  await connection.close()
 }
