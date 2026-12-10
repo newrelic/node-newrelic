@@ -23,15 +23,16 @@ test('esm import does instrumentation', async () => {
   test.after(async () => {
     helper.unloadAgent(agent)
     await conn.close()
+    await amqpUtils.deleteExchanges(amqplib)
   })
 
   const exchange = amqpUtils.DIRECT_EXCHANGE
 
   await channel.assertExchange(exchange, 'direct')
   const { queue } = await channel.assertQueue('', { exclusive: true })
-  await channel.bindQueue(queue, exchange, 'consume-tx-key')
+  await channel.bindQueue(queue, exchange, amqpUtils.ROUTING_KEY)
   await helper.runInTransaction(agent, async function (tx) {
-    channel.publish(exchange, 'consume-tx-key', Buffer.from('hello'))
+    channel.publish(exchange, amqpUtils.ROUTING_KEY, Buffer.from('hello'))
     const msg = await channel.get(queue)
     assert.ok(msg, 'should receive a message')
     const body = msg.content.toString('utf8')
@@ -43,7 +44,7 @@ test('esm import does instrumentation', async () => {
     amqpUtils.verifyGet({
       tx,
       exchangeName: exchange,
-      routingKey: 'consume-tx-key',
+      routingKey: amqpUtils.ROUTING_KEY,
       queue,
       assertAttr: true
     })
