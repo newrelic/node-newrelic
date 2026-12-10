@@ -10,8 +10,11 @@ const assert = require('node:assert')
 const path = require('path')
 
 const Config = require('#agentlib/config/index.js')
+const { withoutLoggingEnv } = require('#testlib/test-logging.js')
 
 test('with default properties', async (t) => {
+  // Defaults must not reflect the logging overrides set by the test harness.
+  withoutLoggingEnv(t)
   let configuration = null
 
   t.beforeEach(() => {

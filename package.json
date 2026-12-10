@@ -180,7 +180,7 @@
     "sub-install": "node test/bin/install_sub_deps",
     "test": "npm run integration && npm run unit",
     "third-party-updates": "oss third-party manifest --includeOptDeps && oss third-party notices --includeOptDeps && git add THIRD_PARTY_NOTICES.md third_party_manifest.json",
-    "unit": "rm -f newrelic_agent.log && time c8 -o ./coverage/unit borp --timeout 180000 --reporter ./test/lib/test-reporter.mjs 'test/unit/**/*.test.{js,mjs}'",
+    "unit": "time c8 -o ./coverage/unit borp --timeout 180000 --reporter ./test/lib/test-reporter.mjs 'test/unit/**/*.test.{js,mjs}'",
     "unit:config-schema": "time c8 -o ./coverage/config-schema-unit borp --reporter ./test/lib/test-reporter.mjs '.fleetControl/schemaGeneration/tests/**/*.test.js'",
     "unit:scripts": "time c8 -o ./coverage/scripts-unit borp --reporter ./test/lib/test-reporter.mjs 'bin/test/**/*.test.js'",
     "update-cross-agent-tests": "./bin/update-cats.sh",
