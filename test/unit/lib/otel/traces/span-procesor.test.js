@@ -16,6 +16,7 @@ const NrSpanProcessor = require('#agentlib/otel/traces/span-processor.js')
 const {
   createConsumerSpan,
   createFallbackServer,
+  createGenAiClientSpan,
   createHttpClientSpan,
   createHttpServerSpan,
   createHttpServer1dot23Span,
@@ -157,6 +158,53 @@ test('onEnd resyncs the segment name for an internal span after updateName() is 
     tx.end()
 
     t.assert.equal(segment.name, 'resolved-route-name')
+  })
+})
+
+test('onEnd resyncs the segment name for a gen ai client span after updateName() is called', (t) => {
+  t.plan(1)
+  const { agent, tracer } = t.nr
+
+  helper.runInTransaction(agent, (tx) => {
+    const span = createGenAiClientSpan({ tracer })
+    const { segment } = span[otelSynthesis]
+    span.updateName('chat gpt-5.6-luna-mini')
+
+    span.end()
+    tx.end()
+
+    t.assert.equal(segment.name, 'chat gpt-5.6-luna-mini')
+  })
+})
+
+test('onEnd keeps gen ai client span attributes on the segment and span event', (t) => {
+  const { agent, tracer } = t.nr
+
+  helper.runInTransaction(agent, (tx) => {
+    const span = createGenAiClientSpan({ tracer })
+    const { segment } = span[otelSynthesis]
+    span.setAttribute('gen_ai.response.model', 'gpt-5.6-luna-mini')
+    span.setAttribute('gen_ai.usage.input_tokens', 10)
+    span.setAttribute('gen_ai.usage.output_tokens', 20)
+
+    span.end()
+    tx.end()
+
+    const expected = {
+      'gen_ai.operation.name': 'chat',
+      'gen_ai.provider.name': 'openai',
+      'gen_ai.request.model': 'gpt-5.6-luna',
+      'gen_ai.response.model': 'gpt-5.6-luna-mini',
+      'gen_ai.usage.input_tokens': 10,
+      'gen_ai.usage.output_tokens': 20
+    }
+    for (const destination of [DESTINATIONS.TRANS_SEGMENT, DESTINATIONS.SPAN_EVENT]) {
+      const attrs = segment.attributes.get(destination)
+      for (const [key, value] of Object.entries(expected)) {
+        t.assert.equal(attrs[key], value, `${key} should be kept for destination ${destination}`)
+      }
+    }
+    t.assert.equal(segment.name, 'chat gpt-5.6-luna')
   })
 })
 

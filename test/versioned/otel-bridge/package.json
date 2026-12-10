@@ -55,6 +55,20 @@
       "files": [
         "timed-event.test.js"
       ]
+    },
+
+    {
+      "engines": {
+        "node": ">=22.15.0"
+      },
+      "dependencies": {
+        "@opentelemetry/instrumentation": "^0.302.0",
+        "@opentelemetry/instrumentation-openai": "^0.24.0",
+        "openai": ">=4.19.0 <7"
+      },
+      "files": [
+        "gen-ai.test.js"
+      ]
     }
   ]
 }
