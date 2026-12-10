@@ -1,5 +1,5 @@
 {
-  "lastUpdated": "Wed Dec 02 2026 17:51:19 GMT+0000 (Coordinated Universal Time)",
+  "lastUpdated": "Wed Dec 09 2026 16:06:29 GMT-0500 (Eastern Standard Time)",
   "projectName": "New Relic Node Agent",
   "projectUrl": "https://github.com/newrelic/node-newrelic",
   "includeOptDeps": true,
@@ -15,18 +15,6 @@
       "licenseUrl": "https://github.com/DataDog/pprof-nodejs/blob/v5.21.0/LICENSE",
       "licenseTextSource": "file",
       "publisher": "Google Inc."
-    },
-    "@newrelic/fn-inspect@5.1.0": {
-      "name": "@newrelic/fn-inspect",
-      "version": "5.1.0",
-      "range": "^5.1.0",
-      "licenses": "MIT",
-      "repoUrl": "https://github.com/newrelic-forks/node-fn-inspect",
-      "versionedRepoUrl": "https://github.com/newrelic-forks/node-fn-inspect/tree/v5.1.0",
-      "licenseFile": "node_modules/@newrelic/fn-inspect/LICENSE",
-      "licenseUrl": "https://github.com/newrelic-forks/node-fn-inspect/blob/v5.1.0/LICENSE",
-      "licenseTextSource": "file",
-      "publisher": "Contrast Security"
     },
     "@prisma/prisma-fmt-wasm@4.17.0-16.27eb2449f178cd9fe1a4b892d732cc4795f75085": {
       "name": "@prisma/prisma-fmt-wasm",
@@ -102,63 +90,63 @@
       "licenseTextSource": "file",
       "publisher": "OpenTelemetry Authors"
     },
-    "@opentelemetry/exporter-metrics-otlp-http@0.301.2": {
+    "@opentelemetry/exporter-metrics-otlp-http@0.302.0": {
       "name": "@opentelemetry/exporter-metrics-otlp-http",
-      "version": "0.301.2",
-      "range": "^0.301.0",
+      "version": "0.302.0",
+      "range": "^0.302.0",
       "licenses": "Apache-2.0",
       "repoUrl": "https://github.com/open-telemetry/opentelemetry-js",
-      "versionedRepoUrl": "https://github.com/open-telemetry/opentelemetry-js/tree/v0.301.2",
+      "versionedRepoUrl": "https://github.com/open-telemetry/opentelemetry-js/tree/v0.302.0",
       "licenseFile": "node_modules/@opentelemetry/exporter-metrics-otlp-http/LICENSE",
-      "licenseUrl": "https://github.com/open-telemetry/opentelemetry-js/blob/v0.301.2/LICENSE",
+      "licenseUrl": "https://github.com/open-telemetry/opentelemetry-js/blob/v0.302.0/LICENSE",
       "licenseTextSource": "file",
       "publisher": "OpenTelemetry Authors"
     },
-    "@opentelemetry/otlp-exporter-base@0.301.2": {
+    "@opentelemetry/otlp-exporter-base@0.302.0": {
       "name": "@opentelemetry/otlp-exporter-base",
-      "version": "0.301.2",
-      "range": "^0.301.0",
+      "version": "0.302.0",
+      "range": "^0.302.0",
       "licenses": "Apache-2.0",
       "repoUrl": "https://github.com/open-telemetry/opentelemetry-js",
-      "versionedRepoUrl": "https://github.com/open-telemetry/opentelemetry-js/tree/v0.301.2",
+      "versionedRepoUrl": "https://github.com/open-telemetry/opentelemetry-js/tree/v0.302.0",
       "licenseFile": "node_modules/@opentelemetry/otlp-exporter-base/LICENSE",
-      "licenseUrl": "https://github.com/open-telemetry/opentelemetry-js/blob/v0.301.2/LICENSE",
+      "licenseUrl": "https://github.com/open-telemetry/opentelemetry-js/blob/v0.302.0/LICENSE",
       "licenseTextSource": "file",
       "publisher": "OpenTelemetry Authors"
     },
-    "@opentelemetry/otlp-transformer@0.301.2": {
+    "@opentelemetry/otlp-transformer@0.302.0": {
       "name": "@opentelemetry/otlp-transformer",
-      "version": "0.301.2",
-      "range": "^0.301.0",
+      "version": "0.302.0",
+      "range": "^0.302.0",
       "licenses": "Apache-2.0",
       "repoUrl": "https://github.com/open-telemetry/opentelemetry-js",
-      "versionedRepoUrl": "https://github.com/open-telemetry/opentelemetry-js/tree/v0.301.2",
+      "versionedRepoUrl": "https://github.com/open-telemetry/opentelemetry-js/tree/v0.302.0",
       "licenseFile": "node_modules/@opentelemetry/otlp-transformer/LICENSE",
-      "licenseUrl": "https://github.com/open-telemetry/opentelemetry-js/blob/v0.301.2/LICENSE",
+      "licenseUrl": "https://github.com/open-telemetry/opentelemetry-js/blob/v0.302.0/LICENSE",
       "licenseTextSource": "file",
       "publisher": "OpenTelemetry Authors"
     },
-    "@opentelemetry/resources@3.1.1": {
+    "@opentelemetry/resources@3.1.2": {
       "name": "@opentelemetry/resources",
-      "version": "3.1.1",
+      "version": "3.1.2",
       "range": "^3.0.0",
       "licenses": "Apache-2.0",
       "repoUrl": "https://github.com/open-telemetry/opentelemetry-js",
-      "versionedRepoUrl": "https://github.com/open-telemetry/opentelemetry-js/tree/v3.1.1",
+      "versionedRepoUrl": "https://github.com/open-telemetry/opentelemetry-js/tree/v3.1.2",
       "licenseFile": "node_modules/@opentelemetry/resources/LICENSE",
-      "licenseUrl": "https://github.com/open-telemetry/opentelemetry-js/blob/v3.1.1/LICENSE",
+      "licenseUrl": "https://github.com/open-telemetry/opentelemetry-js/blob/v3.1.2/LICENSE",
       "licenseTextSource": "file",
       "publisher": "OpenTelemetry Authors"
     },
-    "@opentelemetry/sdk-metrics@3.1.1": {
+    "@opentelemetry/sdk-metrics@3.1.2": {
       "name": "@opentelemetry/sdk-metrics",
-      "version": "3.1.1",
+      "version": "3.1.2",
       "range": "^3.0.0",
       "licenses": "Apache-2.0",
       "repoUrl": "https://github.com/open-telemetry/opentelemetry-js",
-      "versionedRepoUrl": "https://github.com/open-telemetry/opentelemetry-js/tree/v3.1.1",
+      "versionedRepoUrl": "https://github.com/open-telemetry/opentelemetry-js/tree/v3.1.2",
       "licenseFile": "node_modules/@opentelemetry/sdk-metrics/LICENSE",
-      "licenseUrl": "https://github.com/open-telemetry/opentelemetry-js/blob/v3.1.1/LICENSE",
+      "licenseUrl": "https://github.com/open-telemetry/opentelemetry-js/blob/v3.1.2/LICENSE",
       "licenseTextSource": "file",
       "publisher": "OpenTelemetry Authors"
     },
@@ -214,15 +202,15 @@
       "email": "nathan@tootallnate.net",
       "url": "http://n8.io/"
     },
-    "import-in-the-middle@3.7.0": {
+    "import-in-the-middle@3.7.1": {
       "name": "import-in-the-middle",
-      "version": "3.7.0",
+      "version": "3.7.1",
       "range": "^3.0.1",
       "licenses": "Apache-2.0",
       "repoUrl": "https://github.com/nodejs/import-in-the-middle",
-      "versionedRepoUrl": "https://github.com/nodejs/import-in-the-middle/tree/v3.7.0",
+      "versionedRepoUrl": "https://github.com/nodejs/import-in-the-middle/tree/v3.7.1",
       "licenseFile": "node_modules/import-in-the-middle/LICENSE",
-      "licenseUrl": "https://github.com/nodejs/import-in-the-middle/blob/v3.7.0/LICENSE",
+      "licenseUrl": "https://github.com/nodejs/import-in-the-middle/blob/v3.7.1/LICENSE",
       "licenseTextSource": "file",
       "publisher": "Bryan English",
       "email": "bryan.english@datadoghq.com"
@@ -309,28 +297,28 @@
     }
   },
   "devDependencies": {
-    "@aws-sdk/client-s3@3.1179.0": {
+    "@aws-sdk/client-s3@3.1185.0": {
       "name": "@aws-sdk/client-s3",
-      "version": "3.1179.0",
+      "version": "3.1185.0",
       "range": "^3.556.0",
       "licenses": "Apache-2.0",
       "repoUrl": "https://github.com/aws/aws-sdk-js-v3",
-      "versionedRepoUrl": "https://github.com/aws/aws-sdk-js-v3/tree/v3.1179.0",
+      "versionedRepoUrl": "https://github.com/aws/aws-sdk-js-v3/tree/v3.1185.0",
       "licenseFile": "node_modules/@aws-sdk/client-s3/LICENSE",
-      "licenseUrl": "https://github.com/aws/aws-sdk-js-v3/blob/v3.1179.0/LICENSE",
+      "licenseUrl": "https://github.com/aws/aws-sdk-js-v3/blob/v3.1185.0/LICENSE",
       "licenseTextSource": "file",
       "publisher": "AWS SDK for JavaScript Team",
       "url": "https://aws.amazon.com/sdk-for-javascript/"
     },
-    "@aws-sdk/s3-request-presigner@3.1179.0": {
+    "@aws-sdk/s3-request-presigner@3.1185.0": {
       "name": "@aws-sdk/s3-request-presigner",
-      "version": "3.1179.0",
+      "version": "3.1185.0",
       "range": "^3.556.0",
       "licenses": "Apache-2.0",
       "repoUrl": "https://github.com/aws/aws-sdk-js-v3",
-      "versionedRepoUrl": "https://github.com/aws/aws-sdk-js-v3/tree/v3.1179.0",
+      "versionedRepoUrl": "https://github.com/aws/aws-sdk-js-v3/tree/v3.1185.0",
       "licenseFile": "node_modules/@aws-sdk/s3-request-presigner/LICENSE",
-      "licenseUrl": "https://github.com/aws/aws-sdk-js-v3/blob/v3.1179.0/LICENSE",
+      "licenseUrl": "https://github.com/aws/aws-sdk-js-v3/blob/v3.1185.0/LICENSE",
       "licenseTextSource": "file",
       "publisher": "AWS SDK for JavaScript Team",
       "url": "https://aws.amazon.com/sdk-for-javascript/"
@@ -400,27 +388,27 @@
       "publisher": "Gregor Martynus",
       "url": "https://github.com/gr2m"
     },
-    "@opentelemetry/exporter-metrics-otlp-proto@0.301.2": {
+    "@opentelemetry/exporter-metrics-otlp-proto@0.302.0": {
       "name": "@opentelemetry/exporter-metrics-otlp-proto",
-      "version": "0.301.2",
-      "range": "^0.301.0",
+      "version": "0.302.0",
+      "range": "^0.302.0",
       "licenses": "Apache-2.0",
       "repoUrl": "https://github.com/open-telemetry/opentelemetry-js",
-      "versionedRepoUrl": "https://github.com/open-telemetry/opentelemetry-js/tree/v0.301.2",
+      "versionedRepoUrl": "https://github.com/open-telemetry/opentelemetry-js/tree/v0.302.0",
       "licenseFile": "node_modules/@opentelemetry/exporter-metrics-otlp-proto/LICENSE",
-      "licenseUrl": "https://github.com/open-telemetry/opentelemetry-js/blob/v0.301.2/LICENSE",
+      "licenseUrl": "https://github.com/open-telemetry/opentelemetry-js/blob/v0.302.0/LICENSE",
       "licenseTextSource": "file",
       "publisher": "OpenTelemetry Authors"
     },
-    "@slack/bolt@5.1.0": {
+    "@slack/bolt@5.2.0": {
       "name": "@slack/bolt",
-      "version": "5.1.0",
+      "version": "5.2.0",
       "range": "^5.0.0",
       "licenses": "MIT",
       "repoUrl": "https://github.com/slackapi/bolt-js",
-      "versionedRepoUrl": "https://github.com/slackapi/bolt-js/tree/v5.1.0",
+      "versionedRepoUrl": "https://github.com/slackapi/bolt-js/tree/v5.2.0",
       "licenseFile": "node_modules/@slack/bolt/LICENSE",
-      "licenseUrl": "https://github.com/slackapi/bolt-js/blob/v5.1.0/LICENSE",
+      "licenseUrl": "https://github.com/slackapi/bolt-js/blob/v5.2.0/LICENSE",
       "licenseTextSource": "file",
       "publisher": "Slack Technologies, LLC"
     },
@@ -553,15 +541,15 @@
       "email": "maochenyan@gmail.com",
       "url": "https://github.com/stevemao"
     },
-    "eslint-plugin-jsdoc@65.6.1": {
+    "eslint-plugin-jsdoc@65.7.3": {
       "name": "eslint-plugin-jsdoc",
-      "version": "65.6.1",
+      "version": "65.7.3",
       "range": "^65.0.0",
       "licenses": "BSD-3-Clause",
       "repoUrl": "https://github.com/gajus/eslint-plugin-jsdoc",
-      "versionedRepoUrl": "https://github.com/gajus/eslint-plugin-jsdoc/tree/v65.6.1",
+      "versionedRepoUrl": "https://github.com/gajus/eslint-plugin-jsdoc/tree/v65.7.3",
       "licenseFile": "node_modules/eslint-plugin-jsdoc/LICENSE",
-      "licenseUrl": "https://github.com/gajus/eslint-plugin-jsdoc/blob/v65.6.1/LICENSE",
+      "licenseUrl": "https://github.com/gajus/eslint-plugin-jsdoc/blob/v65.7.3/LICENSE",
       "licenseTextSource": "file",
       "publisher": "Gajus Kuizinas",
       "email": "gajus@gajus.com",
@@ -617,15 +605,15 @@
       "licenseUrl": "https://github.com/sindresorhus/got/blob/v16.2.0/license",
       "licenseTextSource": "file"
     },
-    "js-yaml@5.5.0": {
+    "js-yaml@5.5.1": {
       "name": "js-yaml",
-      "version": "5.5.0",
+      "version": "5.5.1",
       "range": "^5.2.1",
       "licenses": "MIT",
       "repoUrl": "https://github.com/nodeca/js-yaml",
-      "versionedRepoUrl": "https://github.com/nodeca/js-yaml/tree/v5.5.0",
+      "versionedRepoUrl": "https://github.com/nodeca/js-yaml/tree/v5.5.1",
       "licenseFile": "node_modules/js-yaml/LICENSE",
-      "licenseUrl": "https://github.com/nodeca/js-yaml/blob/v5.5.0/LICENSE",
+      "licenseUrl": "https://github.com/nodeca/js-yaml/blob/v5.5.1/LICENSE",
       "licenseTextSource": "file",
       "publisher": "Vladimir Zapparov",
       "email": "dervus.grim@gmail.com"
@@ -643,15 +631,15 @@
       "publisher": "Michael Mathews",
       "email": "micmath@gmail.com"
     },
-    "lint-staged@17.6.3": {
+    "lint-staged@17.7.0": {
       "name": "lint-staged",
-      "version": "17.6.3",
+      "version": "17.7.0",
       "range": "^17.1.0",
       "licenses": "MIT",
       "repoUrl": "https://github.com/lint-staged/lint-staged",
-      "versionedRepoUrl": "https://github.com/lint-staged/lint-staged/tree/v17.6.3",
+      "versionedRepoUrl": "https://github.com/lint-staged/lint-staged/tree/v17.7.0",
       "licenseFile": "node_modules/lint-staged/LICENSE",
-      "licenseUrl": "https://github.com/lint-staged/lint-staged/blob/v17.6.3/LICENSE",
+      "licenseUrl": "https://github.com/lint-staged/lint-staged/blob/v17.7.0/LICENSE",
       "licenseTextSource": "file",
       "publisher": "Andrey Okonetchnikov",
       "email": "andrey@okonet.ru"

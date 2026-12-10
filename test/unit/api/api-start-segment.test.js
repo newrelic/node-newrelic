@@ -8,7 +8,6 @@ const test = require('node:test')
 const assert = require('node:assert')
 const API = require('../../../api')
 const helper = require('../../lib/agent_helper')
-const { assertCLMAttrs } = require('../../lib/custom-assertions')
 
 test('Agent API - startSegment', async (t) => {
   t.beforeEach((ctx) => {
@@ -143,30 +142,4 @@ test('Agent API - startSegment', async (t) => {
         })
     })
   })
-
-  const clmEnabled = [true, false]
-  await Promise.all(
-    clmEnabled.map(async (enabled) => {
-      await t.test(`should ${enabled ? 'add' : 'not add'} CLM attributes to segment`, (t, end) => {
-        const { agent, api } = t.nr
-        agent.config.code_level_metrics.enabled = enabled
-        helper.runInTransaction(agent, function () {
-          api.startSegment('foobar', false, function segmentRecorder() {
-            const segment = api.shim.getSegment()
-            assertCLMAttrs({
-              segments: [
-                {
-                  segment,
-                  name: 'segmentRecorder',
-                  filepath: 'test/unit/api/api-start-segment.test.js'
-                }
-              ],
-              enabled
-            })
-            end()
-          })
-        })
-      })
-    })
-  )
 })

@@ -19,10 +19,6 @@ const TransactionShim = require('./lib/shim/transaction-shim')
 const TransactionHandle = require('./lib/transaction/handle')
 const AwsLambda = require('./lib/serverless/aws-lambda')
 const applicationLogging = require('./lib/util/application-logging')
-const {
-  assignCLMSymbol,
-  addCLMAttributes: maybeAddCLMAttributes
-} = require('./lib/util/code-level-metrics')
 const LlmFeedbackMessage = require('./lib/llm-events/feedback-message')
 
 const ATTR_DEST = require('./lib/config/attribute-filter').DESTINATIONS
@@ -909,7 +905,6 @@ API.prototype.startSegment = function startSegment(name, record, handler, callba
     return handler(callback)
   }
 
-  assignCLMSymbol(this.shim, handler)
   // Create the segment and call the handler.
   const wrappedHandler = this.shim.record(handler, function handlerNamer(shim) {
     return {
@@ -971,7 +966,6 @@ API.prototype.startWebTransaction = function startWebTransaction(url, handle) {
   const tracer = this.agent.tracer
   const parentTx = tracer.getTransaction()
 
-  assignCLMSymbol(shim, handle)
   return tracer.transactionNestProxy('web', function startWebSegment() {
     const context = tracer.getContext()
     const tx = context?.transaction
@@ -1006,7 +1000,6 @@ API.prototype.startWebTransaction = function startWebTransaction(url, handle) {
     tx.baseSegment.start()
 
     const boundHandle = tracer.bindFunction(handle, newContext)
-    maybeAddCLMAttributes(handle, tx.baseSegment)
     let returnResult = boundHandle.call(this)
     if (returnResult && shim.isPromise(returnResult)) {
       returnResult = shim.interceptPromise(returnResult, tx.end.bind(tx))
@@ -1080,7 +1073,6 @@ function startBackgroundTransaction(name, group, handle) {
   const txName = group + '/' + name
   const parentTx = tracer.getTransaction()
 
-  assignCLMSymbol(shim, handle)
   return tracer.transactionNestProxy('bg', function startBackgroundSegment() {
     const context = tracer.getContext()
     const tx = context?.transaction
@@ -1116,7 +1108,6 @@ function startBackgroundTransaction(name, group, handle) {
     tx.baseSegment.start()
 
     const boundHandle = tracer.bindFunction(handle, newContext)
-    maybeAddCLMAttributes(handle, tx.baseSegment)
     let returnResult = boundHandle.call(this)
     if (returnResult && shim.isPromise(returnResult)) {
       returnResult = shim.interceptPromise(returnResult, tx.end.bind(tx))

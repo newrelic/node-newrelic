@@ -8,13 +8,8 @@
 const test = require('node:test')
 const assert = require('node:assert')
 const helpers = require('./helpers')
-const nextPkg = require('next/package.json')
-const {
-  isMiddlewareInstrumentationSupported
-} = require('../../../lib/instrumentation/nextjs/utils')
-const middlewareSupported = isMiddlewareInstrumentationSupported(nextPkg.version)
 const agentHelper = require('../../lib/agent_helper')
-const { assertPackageMetrics, match, assertCLMAttrs } = require('../../lib/custom-assertions')
+const { assertPackageMetrics, match } = require('../../lib/custom-assertions')
 
 test('Next.js', async (t) => {
   await helpers.build(__dirname)
@@ -191,113 +186,4 @@ test('Next.js', async (t) => {
       assert.equal(transaction1Attributes.sampled, transaction2Attributes.sampled)
     }
   )
-
-  for (const enabled of [true, false]) {
-    await t.test(
-      `should ${enabled ? 'add' : 'not add'} CLM attrs for API with dynamic route`,
-      async (t) => {
-        // need to define config like this as agent version could be less than
-        // when this configuration was defined
-        agent.config.code_level_metrics = { enabled }
-        const txPromise = helpers.setupTransactionHandler({ t, agent })
-        await helpers.makeRequest('/api/person/2?queryParam=queryValue')
-        const [tx] = await txPromise
-        const rootSegment = tx.trace.root
-        const [handler] = tx.trace.getChildren(rootSegment.id)
-        const segments = [
-          {
-            segment: handler,
-            name: 'handler',
-            filepath: 'pages/api/person/[id]'
-          }
-        ]
-        if (middlewareSupported) {
-          const [middleware] = tx.trace.getChildren(handler.id)
-          segments.push({
-            segment: middleware,
-            name: 'middleware',
-            filepath: 'middleware'
-          })
-        }
-        assertCLMAttrs({
-          segments,
-          enabled,
-          skipFull: true
-        })
-      }
-    )
-
-    await t.test(
-      `should ${enabled ? 'add' : 'not add'} CLM attrs to server side page`,
-      async (t) => {
-        agent.config.code_level_metrics = { enabled }
-        const txPromise = helpers.setupTransactionHandler({ t, agent })
-
-        await helpers.makeRequest('/ssr/people')
-        const [tx] = await txPromise
-        const rootSegment = tx.trace.root
-        const segments = []
-        const [first] = tx.trace.getChildren(rootSegment.id)
-        if (middlewareSupported) {
-          const [middleware, getServerSideProps] = tx.trace.getChildren(first.id)
-          segments.push({
-            segment: middleware,
-            name: 'middleware',
-            filepath: 'middleware'
-          })
-          segments.push({
-            segment: getServerSideProps,
-            name: 'getServerSideProps',
-            filepath: 'pages/ssr/people'
-          })
-        } else {
-          segments.push({
-            segment: helpers.getServerSidePropsSegment(tx.trace),
-            name: 'getServerSideProps',
-            filepath: 'pages/ssr/people'
-          })
-        }
-
-        assertCLMAttrs({
-          segments,
-          enabled,
-          skipFull: true
-        })
-      }
-    )
-
-    await t.test('should not add CLM attrs to static page segment', async (t) => {
-      agent.config.code_level_metrics = { enabled }
-      const txPromise = helpers.setupTransactionHandler({ t, agent })
-
-      await helpers.makeRequest('/static/dynamic/testing?queryParam=queryValue')
-      const [tx] = await txPromise
-      const rootSegment = tx.trace.root
-      const [root] = tx.trace.getChildren(rootSegment.id)
-
-      // The segment that names the static page will not contain CLM regardless of the
-      // configuration flag
-      assertCLMAttrs({
-        segments: [{ segment: root }],
-        enabled: false,
-        skipFull: true
-      })
-
-      if (middlewareSupported) {
-        const [middleware] = tx.trace.getChildren(root.id)
-        // this will exist when CLM is enabled
-        assertCLMAttrs({
-          segments: [
-            {
-              segment: middleware,
-              name: 'middleware',
-              filepath: 'middleware'
-            }
-          ],
-          enabled,
-          skipFull: true
-        })
-      }
-    })
-  }
 })

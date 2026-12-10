@@ -8,7 +8,7 @@ const test = require('node:test')
 const assert = require('node:assert')
 const API = require('../../../api')
 const helper = require('../../lib/agent_helper')
-const { assertCLMAttrs, assertSpanKind } = require('../../lib/custom-assertions')
+const { assertSpanKind } = require('../../lib/custom-assertions')
 
 function nested({ api }) {
   api.startBackgroundTransaction('nested', function nestedHandler() {})
@@ -216,60 +216,6 @@ test('Agent API - startBackgroundTransaction', async (t) => {
 
     end()
   })
-
-  const clmEnabled = [true, false]
-  await Promise.all(
-    clmEnabled.map(async (enabled) => {
-      await t.test(`should ${enabled ? 'add' : 'not add'} CLM attributes to segment`, (t, end) => {
-        const { agent, api } = t.nr
-        agent.config.code_level_metrics.enabled = enabled
-        api.startBackgroundTransaction('clm-tx', function handler() {
-          const segment = api.shim.getSegment()
-          assertCLMAttrs({
-            segments: [
-              {
-                segment,
-                name: 'handler',
-                filepath: 'test/unit/api/api-start-background-transaction.test.js'
-              }
-            ],
-            enabled
-          })
-          end()
-        })
-      })
-
-      await t.test(
-        `should ${enabled ? 'add' : 'not add'} CLM attributes to nested web transactions`,
-        (t, end) => {
-          const { agent, api, tracer } = t.nr
-          agent.config.code_level_metrics.enabled = enabled
-          api.startBackgroundTransaction('nested-clm-test', function () {
-            nested({ api })
-            const currentSegment = tracer.getSegment()
-            const transaction = agent.tracer.getTransaction()
-            const [nestedSegment] = transaction.trace.getChildren(currentSegment.id)
-            assertCLMAttrs({
-              segments: [
-                {
-                  segment: currentSegment,
-                  name: '(anonymous)',
-                  filepath: 'test/unit/api/api-start-background-transaction.test.js'
-                },
-                {
-                  segment: nestedSegment,
-                  name: 'nestedHandler',
-                  filepath: 'test/unit/api/api-start-background-transaction.test.js'
-                }
-              ],
-              enabled
-            })
-            end()
-          })
-        }
-      )
-    })
-  )
 
   await t.test('should allow nesting startBackgroundTransaction', function(t, end) {
     const { api, tracer } = t.nr

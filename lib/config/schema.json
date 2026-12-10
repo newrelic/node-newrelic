@@ -512,17 +512,6 @@
       },
       "additionalProperties": true
     },
-    "code_level_metrics": {
-      "type": "object",
-      "properties": {
-        "enabled": {
-          "type": "boolean",
-          "default": true
-        }
-      },
-      "additionalProperties": true,
-      "description": "Toggles whether to capture code.* attributes on spans"
-    },
     "custom_insights_events": {
       "type": "object",
       "properties": {

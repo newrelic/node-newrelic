@@ -76,7 +76,6 @@ code, the source code can be found at [https://github.com/newrelic/node-newrelic
 **[optionalDependencies](#optionalDependencies)**
 
 * [@datadog/pprof](#datadogpprof)
-* [@newrelic/fn-inspect](#newrelicfn-inspect)
 * [@prisma/prisma-fmt-wasm](#prismaprisma-fmt-wasm)
 
 **[Additional Licenses](#additional-licenses)**
@@ -971,7 +970,7 @@ This product includes source derived from [@opentelemetry/api](https://github.co
 
 ### @opentelemetry/exporter-metrics-otlp-http
 
-This product includes source derived from [@opentelemetry/exporter-metrics-otlp-http](https://github.com/open-telemetry/opentelemetry-js) ([v0.301.2](https://github.com/open-telemetry/opentelemetry-js/tree/v0.301.2)), distributed under the [Apache-2.0 License](https://github.com/open-telemetry/opentelemetry-js/blob/v0.301.2/LICENSE):
+This product includes source derived from [@opentelemetry/exporter-metrics-otlp-http](https://github.com/open-telemetry/opentelemetry-js) ([v0.302.0](https://github.com/open-telemetry/opentelemetry-js/tree/v0.302.0)), distributed under the [Apache-2.0 License](https://github.com/open-telemetry/opentelemetry-js/blob/v0.302.0/LICENSE):
 
 ```
                                  Apache License
@@ -1180,7 +1179,7 @@ This product includes source derived from [@opentelemetry/exporter-metrics-otlp-
 
 ### @opentelemetry/otlp-exporter-base
 
-This product includes source derived from [@opentelemetry/otlp-exporter-base](https://github.com/open-telemetry/opentelemetry-js) ([v0.301.2](https://github.com/open-telemetry/opentelemetry-js/tree/v0.301.2)), distributed under the [Apache-2.0 License](https://github.com/open-telemetry/opentelemetry-js/blob/v0.301.2/LICENSE):
+This product includes source derived from [@opentelemetry/otlp-exporter-base](https://github.com/open-telemetry/opentelemetry-js) ([v0.302.0](https://github.com/open-telemetry/opentelemetry-js/tree/v0.302.0)), distributed under the [Apache-2.0 License](https://github.com/open-telemetry/opentelemetry-js/blob/v0.302.0/LICENSE):
 
 ```
                                  Apache License
@@ -1389,7 +1388,7 @@ This product includes source derived from [@opentelemetry/otlp-exporter-base](ht
 
 ### @opentelemetry/otlp-transformer
 
-This product includes source derived from [@opentelemetry/otlp-transformer](https://github.com/open-telemetry/opentelemetry-js) ([v0.301.2](https://github.com/open-telemetry/opentelemetry-js/tree/v0.301.2)), distributed under the [Apache-2.0 License](https://github.com/open-telemetry/opentelemetry-js/blob/v0.301.2/LICENSE):
+This product includes source derived from [@opentelemetry/otlp-transformer](https://github.com/open-telemetry/opentelemetry-js) ([v0.302.0](https://github.com/open-telemetry/opentelemetry-js/tree/v0.302.0)), distributed under the [Apache-2.0 License](https://github.com/open-telemetry/opentelemetry-js/blob/v0.302.0/LICENSE):
 
 ```
                                  Apache License
@@ -1598,7 +1597,7 @@ This product includes source derived from [@opentelemetry/otlp-transformer](http
 
 ### @opentelemetry/resources
 
-This product includes source derived from [@opentelemetry/resources](https://github.com/open-telemetry/opentelemetry-js) ([v3.1.1](https://github.com/open-telemetry/opentelemetry-js/tree/v3.1.1)), distributed under the [Apache-2.0 License](https://github.com/open-telemetry/opentelemetry-js/blob/v3.1.1/LICENSE):
+This product includes source derived from [@opentelemetry/resources](https://github.com/open-telemetry/opentelemetry-js) ([v3.1.2](https://github.com/open-telemetry/opentelemetry-js/tree/v3.1.2)), distributed under the [Apache-2.0 License](https://github.com/open-telemetry/opentelemetry-js/blob/v3.1.2/LICENSE):
 
 ```
                                  Apache License
@@ -1807,7 +1806,7 @@ This product includes source derived from [@opentelemetry/resources](https://git
 
 ### @opentelemetry/sdk-metrics
 
-This product includes source derived from [@opentelemetry/sdk-metrics](https://github.com/open-telemetry/opentelemetry-js) ([v3.1.1](https://github.com/open-telemetry/opentelemetry-js/tree/v3.1.1)), distributed under the [Apache-2.0 License](https://github.com/open-telemetry/opentelemetry-js/blob/v3.1.1/LICENSE):
+This product includes source derived from [@opentelemetry/sdk-metrics](https://github.com/open-telemetry/opentelemetry-js) ([v3.1.2](https://github.com/open-telemetry/opentelemetry-js/tree/v3.1.2)), distributed under the [Apache-2.0 License](https://github.com/open-telemetry/opentelemetry-js/blob/v3.1.2/LICENSE):
 
 ```
                                  Apache License
@@ -2135,7 +2134,7 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ### import-in-the-middle
 
-This product includes source derived from [import-in-the-middle](https://github.com/nodejs/import-in-the-middle) ([v3.7.0](https://github.com/nodejs/import-in-the-middle/tree/v3.7.0)), distributed under the [Apache-2.0 License](https://github.com/nodejs/import-in-the-middle/blob/v3.7.0/LICENSE):
+This product includes source derived from [import-in-the-middle](https://github.com/nodejs/import-in-the-middle) ([v3.7.1](https://github.com/nodejs/import-in-the-middle/tree/v3.7.1)), distributed under the [Apache-2.0 License](https://github.com/nodejs/import-in-the-middle/blob/v3.7.1/LICENSE):
 
 ```
                                  Apache License
@@ -2511,7 +2510,7 @@ SOFTWARE.
 
 ### @aws-sdk/client-s3
 
-This product includes source derived from [@aws-sdk/client-s3](https://github.com/aws/aws-sdk-js-v3) ([v3.1179.0](https://github.com/aws/aws-sdk-js-v3/tree/v3.1179.0)), distributed under the [Apache-2.0 License](https://github.com/aws/aws-sdk-js-v3/blob/v3.1179.0/LICENSE):
+This product includes source derived from [@aws-sdk/client-s3](https://github.com/aws/aws-sdk-js-v3) ([v3.1185.0](https://github.com/aws/aws-sdk-js-v3/tree/v3.1185.0)), distributed under the [Apache-2.0 License](https://github.com/aws/aws-sdk-js-v3/blob/v3.1185.0/LICENSE):
 
 ```
                                 Apache License
@@ -2720,7 +2719,7 @@ This product includes source derived from [@aws-sdk/client-s3](https://github.co
 
 ### @aws-sdk/s3-request-presigner
 
-This product includes source derived from [@aws-sdk/s3-request-presigner](https://github.com/aws/aws-sdk-js-v3) ([v3.1179.0](https://github.com/aws/aws-sdk-js-v3/tree/v3.1179.0)), distributed under the [Apache-2.0 License](https://github.com/aws/aws-sdk-js-v3/blob/v3.1179.0/LICENSE):
+This product includes source derived from [@aws-sdk/s3-request-presigner](https://github.com/aws/aws-sdk-js-v3) ([v3.1185.0](https://github.com/aws/aws-sdk-js-v3/tree/v3.1185.0)), distributed under the [Apache-2.0 License](https://github.com/aws/aws-sdk-js-v3/blob/v3.1185.0/LICENSE):
 
 ```
                                 Apache License
@@ -3434,7 +3433,7 @@ THE SOFTWARE.
 
 ### @opentelemetry/exporter-metrics-otlp-proto
 
-This product includes source derived from [@opentelemetry/exporter-metrics-otlp-proto](https://github.com/open-telemetry/opentelemetry-js) ([v0.301.2](https://github.com/open-telemetry/opentelemetry-js/tree/v0.301.2)), distributed under the [Apache-2.0 License](https://github.com/open-telemetry/opentelemetry-js/blob/v0.301.2/LICENSE):
+This product includes source derived from [@opentelemetry/exporter-metrics-otlp-proto](https://github.com/open-telemetry/opentelemetry-js) ([v0.302.0](https://github.com/open-telemetry/opentelemetry-js/tree/v0.302.0)), distributed under the [Apache-2.0 License](https://github.com/open-telemetry/opentelemetry-js/blob/v0.302.0/LICENSE):
 
 ```
                                  Apache License
@@ -3643,7 +3642,7 @@ This product includes source derived from [@opentelemetry/exporter-metrics-otlp-
 
 ### @slack/bolt
 
-This product includes source derived from [@slack/bolt](https://github.com/slackapi/bolt-js) ([v5.1.0](https://github.com/slackapi/bolt-js/tree/v5.1.0)), distributed under the [MIT License](https://github.com/slackapi/bolt-js/blob/v5.1.0/LICENSE):
+This product includes source derived from [@slack/bolt](https://github.com/slackapi/bolt-js) ([v5.2.0](https://github.com/slackapi/bolt-js/tree/v5.2.0)), distributed under the [MIT License](https://github.com/slackapi/bolt-js/blob/v5.2.0/LICENSE):
 
 ```
 The MIT License (MIT)
@@ -4314,7 +4313,7 @@ SOFTWARE.
 
 ### eslint-plugin-jsdoc
 
-This product includes source derived from [eslint-plugin-jsdoc](https://github.com/gajus/eslint-plugin-jsdoc) ([v65.6.1](https://github.com/gajus/eslint-plugin-jsdoc/tree/v65.6.1)), distributed under the [BSD-3-Clause License](https://github.com/gajus/eslint-plugin-jsdoc/blob/v65.6.1/LICENSE):
+This product includes source derived from [eslint-plugin-jsdoc](https://github.com/gajus/eslint-plugin-jsdoc) ([v65.7.3](https://github.com/gajus/eslint-plugin-jsdoc/tree/v65.7.3)), distributed under the [BSD-3-Clause License](https://github.com/gajus/eslint-plugin-jsdoc/blob/v65.7.3/LICENSE):
 
 ```
 Copyright (c) 2018, Gajus Kuizinas (http://gajus.com/)
@@ -4455,7 +4454,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 
 ### js-yaml
 
-This product includes source derived from [js-yaml](https://github.com/nodeca/js-yaml) ([v5.5.0](https://github.com/nodeca/js-yaml/tree/v5.5.0)), distributed under the [MIT License](https://github.com/nodeca/js-yaml/blob/v5.5.0/LICENSE):
+This product includes source derived from [js-yaml](https://github.com/nodeca/js-yaml) ([v5.5.1](https://github.com/nodeca/js-yaml/tree/v5.5.1)), distributed under the [MIT License](https://github.com/nodeca/js-yaml/blob/v5.5.1/LICENSE):
 
 ```
 (The MIT License)
@@ -4594,7 +4593,7 @@ https://github.com/jmblog/color-themes-for-google-code-prettify
 
 ### lint-staged
 
-This product includes source derived from [lint-staged](https://github.com/lint-staged/lint-staged) ([v17.6.3](https://github.com/lint-staged/lint-staged/tree/v17.6.3)), distributed under the [MIT License](https://github.com/lint-staged/lint-staged/blob/v17.6.3/LICENSE):
+This product includes source derived from [lint-staged](https://github.com/lint-staged/lint-staged) ([v17.7.0](https://github.com/lint-staged/lint-staged/tree/v17.7.0)), distributed under the [MIT License](https://github.com/lint-staged/lint-staged/blob/v17.7.0/LICENSE):
 
 ```
 The MIT License (MIT)
@@ -5022,32 +5021,6 @@ This product includes source derived from [@datadog/pprof](https://github.com/Da
    WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
    See the License for the specific language governing permissions and
    limitations under the License.
-
-```
-
-### @newrelic/fn-inspect
-
-This product includes source derived from [@newrelic/fn-inspect](https://github.com/newrelic-forks/node-fn-inspect) ([v5.1.0](https://github.com/newrelic-forks/node-fn-inspect/tree/v5.1.0)), distributed under the [MIT License](https://github.com/newrelic-forks/node-fn-inspect/blob/v5.1.0/LICENSE):
-
-```
-Copyright 2022 Contrast Security, Inc
-
-Permission is hereby granted, free of charge, to any person obtaining a copy of
-this software and associated documentation files (the "Software"), to deal in
-the Software without restriction, including without limitation the rights to
-use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of
-the Software, and to permit persons to whom the Software is furnished to do so,
-subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS
-FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
-COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
-IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
-CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ```
 
