@@ -22,7 +22,7 @@ test.afterEach((ctx) => {
 
 test('should create a fake span from segment and transaction', () => {
   const segment = { id: 'id' }
-  const tx = { traceId: 'traceId' }
+  const tx = { traceId: 'traceId', isSampled: () => true }
   const span = new FakeSpan(segment, tx)
   assert.equal(span.segmentId, 'id')
   assert.equal(span.traceId, 'traceId')
@@ -31,6 +31,37 @@ test('should create a fake span from segment and transaction', () => {
     spanId: 'id',
     traceId: 'traceId',
     traceFlags: 1
+  })
+})
+
+test('should derive traceFlags from the transaction sampling decision', () => {
+  const segment = { id: 'id' }
+  for (const { sampled, expected } of [{ sampled: true, expected: 1 }, { sampled: false, expected: 0 }]) {
+    const span = new FakeSpan(segment, { traceId: 'traceId', isSampled: () => sampled })
+    assert.equal(span.spanContext().traceFlags, expected, `sampled: ${sampled}`)
+  }
+})
+
+test('should make the sampling decision when the span context is read', (t) => {
+  const { agent } = t.nr
+  agent.config.distributed_tracing.sampler.root = 'always_off'
+  const Samplers = require('#agentlib/samplers/index.js')
+  agent.samplers = new Samplers(agent)
+  helper.runInTransaction(agent, (tx) => {
+    assert.equal(tx.sampled, null, 'no decision yet')
+    const span = new FakeSpan({ id: 'id' }, tx)
+    assert.equal(span.spanContext().traceFlags, 0)
+    assert.equal(tx.sampled, false, 'decision was made by reading')
+  })
+})
+
+test('addEvent should not force a sampling decision', (t) => {
+  const { agent } = t.nr
+  const segment = new TraceSegment({ id: 'id', config: agent.config, name: 'test-segment', parentId: 1, collect: true })
+  helper.runInTransaction(agent, (tx) => {
+    const span = new FakeSpan(segment, tx)
+    span.addEvent('event')
+    assert.equal(tx.sampled, null, 'adding an event does not decide')
   })
 })
 
@@ -43,7 +74,7 @@ test('should add attributes to the segment', (t) => {
     parentId: 1,
     collect: true
   })
-  const tx = { traceId: 'traceId' }
+  const tx = { traceId: 'traceId', isSampled: () => true }
   const span = new FakeSpan(segment, tx)
 
   let instance = span.setAttribute('foo', 'bar')
@@ -77,7 +108,7 @@ test('addEvent should add a timed event to the segment', (t) => {
     parentId: 1,
     collect: true
   })
-  const tx = { traceId: 'traceId' }
+  const tx = { traceId: 'traceId', isSampled: () => true }
   const span = new FakeSpan(segment, tx)
 
   const instance = span.addEvent('foo', { bar: 'baz' })
@@ -103,7 +134,7 @@ test('addEvent should add a timed event with no attributes given', (t) => {
     parentId: 1,
     collect: true
   })
-  const tx = { traceId: 'traceId' }
+  const tx = { traceId: 'traceId', isSampled: () => true }
   const span = new FakeSpan(segment, tx)
 
   span.addEvent('foo')
@@ -121,7 +152,7 @@ test('addEvent handles (string, number) passed in', (t) => {
     parentId: 1,
     collect: true
   })
-  const tx = { traceId: 'traceId' }
+  const tx = { traceId: 'traceId', isSampled: () => true }
   const span = new FakeSpan(segment, tx)
 
   const someTime = 1784564100000
@@ -143,7 +174,7 @@ test('should add links to spans', (t) => {
     parentId: 1,
     collect: true
   })
-  const tx = { traceId: 'traceId' }
+  const tx = { traceId: 'traceId', isSampled: () => true }
   const span = new FakeSpan(segment, tx)
 
   let instance = span.addLink({
@@ -183,7 +214,7 @@ test('setStatus should log warning', (t) => {
     collect: true
   })
   segment.logger = logger
-  const tx = { traceId: 'traceId' }
+  const tx = { traceId: 'traceId', isSampled: () => true }
   const span = new FakeSpan(segment, tx)
 
   const instance = span.setStatus({ code: -1 })
@@ -210,7 +241,7 @@ test('updateName should log warning', (t) => {
     collect: true
   })
   segment.logger = logger
-  const tx = { traceId: 'traceId' }
+  const tx = { traceId: 'traceId', isSampled: () => true }
   const span = new FakeSpan(segment, tx)
 
   const instance = span.updateName('test')
@@ -237,7 +268,7 @@ test('end should log warning', (t) => {
     collect: true
   })
   segment.logger = logger
-  const tx = { traceId: 'traceId' }
+  const tx = { traceId: 'traceId', isSampled: () => true }
   const span = new FakeSpan(segment, tx)
 
   const instance = span.end()
@@ -257,7 +288,7 @@ test('recording returns true', (t) => {
     parentId: 1,
     collect: true
   })
-  const tx = { traceId: 'traceId' }
+  const tx = { traceId: 'traceId', isSampled: () => true }
   const span = new FakeSpan(segment, tx)
   assert.deepEqual(span.isRecording(), true)
 })
@@ -271,7 +302,7 @@ test('recordException should add a timed event from a string exception', (t) => 
     parentId: 1,
     collect: true
   })
-  const tx = { traceId: 'traceId' }
+  const tx = { traceId: 'traceId', isSampled: () => true }
   const span = new FakeSpan(segment, tx)
 
   const instance = span.recordException('a message')
@@ -292,7 +323,7 @@ test('recordException should add a timed event from an Error exception', (t) => 
     parentId: 1,
     collect: true
   })
-  const tx = { traceId: 'traceId' }
+  const tx = { traceId: 'traceId', isSampled: () => true }
   const span = new FakeSpan(segment, tx)
   const error = new Error('boom')
 
@@ -315,7 +346,7 @@ test('recordException should prefer exception.code over exception.name for the e
     parentId: 1,
     collect: true
   })
-  const tx = { traceId: 'traceId' }
+  const tx = { traceId: 'traceId', isSampled: () => true }
   const span = new FakeSpan(segment, tx)
   const error = new Error('file not found')
   error.code = 'ENOENT'
@@ -344,7 +375,7 @@ test('recordException should log a warning when the exception has no usable info
     collect: true
   })
   segment.logger = logger
-  const tx = { traceId: 'traceId' }
+  const tx = { traceId: 'traceId', isSampled: () => true }
   const span = new FakeSpan(segment, tx)
 
   span.recordException({})

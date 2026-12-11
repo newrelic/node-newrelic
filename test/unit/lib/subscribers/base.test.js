@@ -637,7 +637,10 @@ test(
     setupDTConfig(subscriber)
     helper.runInTransaction(agent, function (tx) {
       const ctx = agent.tracer.getContext()
-      sinon.stub(ctx.transaction, 'isSampled').returns(false)
+      // Set the decision on the transaction itself: the traceparent flags are
+      // derived from `transaction.sampled`. A priority marks it as decided.
+      ctx.transaction.sampled = false
+      ctx.transaction.priority = 0.5
       const headers = {}
       subscriber.insertDTHeaders({ ctx, headers })
       assert.equal(headers.traceparent, `00-${tx.traceId}-${ctx?.segment.id}-00`)
@@ -653,7 +656,10 @@ test(
     setupDTConfig(subscriber)
     helper.runInTransaction(agent, function (tx) {
       const ctx = agent.tracer.getContext()
-      sinon.stub(ctx.transaction, 'isSampled').returns(true)
+      // Set the decision on the transaction itself: the traceparent flags are
+      // derived from `transaction.sampled`. A priority marks it as decided.
+      ctx.transaction.sampled = true
+      ctx.transaction.priority = 0.5
       const headers = {}
       subscriber.insertDTHeaders({ ctx, headers })
       assert.equal(headers.traceparent, `00-${tx.traceId}-${ctx?.segment.id}-01`)

@@ -67,6 +67,23 @@ test('should accept traceparent when span has parentSpanContext.spanId', (t) => 
   ])
 })
 
+test('should use the parent trace flags rather than the span trace flags', (t) => {
+  const { transaction, parentId, traceId } = t.nr
+  // Spans created by the bridge are always sampled themselves, but the
+  // upstream parent may not have been.
+  const otelSpan = {
+    parentSpanId: parentId,
+    parentSpanContext: { spanId: parentId, traceFlags: 0 },
+    spanContext() {
+      return { traceId, traceFlags: 1, traceState: { state: 'state' } }
+    }
+  }
+  propagateTraceContext({ transaction, otelSpan, transport: 'transport' })
+  assert.deepEqual(transaction.acceptTraceContextPayload.args[0], [
+    `00-${traceId}-${parentId}-00`, 'state', 'transport'
+  ])
+})
+
 test('should not accept traceparent when span has not parent span id', (t) => {
   const { transaction } = t.nr
   const otelSpan = { spanContext() { return {} } }

@@ -200,6 +200,22 @@ test('should add proper traceparent to outgoing headers', async (t) => {
   })
 })
 
+test('should add unsampled flag to traceparent when transaction is not sampled', async (t) => {
+  const { agent, undici, REQUEST_URL } = t.nr
+  await helper.runInTransaction(agent, async (tx) => {
+    // A priority marks the sampling decision as made.
+    tx.sampled = false
+    tx.priority = 0.5
+    const { body } = await undici.request(REQUEST_URL, { path: '/headers', method: 'GET' })
+    const { traceparent } = await body.json()
+    const [, traceId, , sampledFlag] = traceparent.split('-')
+    assert.equal(tx.sampled, false)
+    assert.equal(traceId, tx.traceId)
+    assert.equal(sampledFlag, '00')
+    tx.end()
+  })
+})
+
 test('should add unscoped metrics for an external request', async (t) => {
   const { agent, undici, HOST, REQUEST_URL } = t.nr
   await helper.runInTransaction(agent, async (tx) => {
