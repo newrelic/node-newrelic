@@ -7,11 +7,12 @@
 
 const test = require('node:test')
 const semver = require('semver')
-const { afterEach, setupCoreTest } = require('../../lib/apollo/test-tools')
+const { afterEach, getTestDir, setupCoreTest } = require('../../lib/apollo/test-tools')
 const assert = require('node:assert')
 const { executeQuery, executeQueryBatch } = require('../../lib/apollo/test-client')
 const { checkResult } = require('../../lib/apollo/common')
 
+const testDir = getTestDir(__dirname)
 const ANON_PLACEHOLDER = '<anonymous>'
 const transactionNamingTests = []
 const introspectionQueries = [
@@ -902,12 +903,12 @@ function generateIntrospectionTests({ ignore, captureIntrospection }) {
 }
 
 test.afterEach(async (ctx) => {
-  await afterEach({ t: ctx, testDir: __dirname })
+  await afterEach({ t: ctx, testDir })
 })
 
 for (const txTest of transactionNamingTests) {
   test(txTest.name, async (t) => {
-    await setupCoreTest({ t, testDir: __dirname })
+    await setupCoreTest({ t, testDir })
     const prefix = semver.gte(t.nr.apolloServerPkg.apolloVersion, '5.0.0')
       ? 'WebTransaction/Nodejs/POST'
       : 'WebTransaction/Expressjs/POST'

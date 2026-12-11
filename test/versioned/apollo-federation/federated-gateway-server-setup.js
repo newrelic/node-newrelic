@@ -5,8 +5,10 @@
 
 'use strict'
 const federatedData = require('./federated-data-definitions')
-const { unloadModules, requireApolloServer } = require('../../lib/apollo/test-tools')
+const { getTestDir, loadModule, unloadModules, requireApolloServer } = require('../../lib/apollo/test-tools')
 const helper = require('../../lib/agent_helper')
+
+const testDir = getTestDir(__dirname)
 
 async function setupFederatedGateway({ instrumentSubGraphs, agentConfig, ctx }) {
   // load default instrumentation. express being critical
@@ -14,7 +16,7 @@ async function setupFederatedGateway({ instrumentSubGraphs, agentConfig, ctx }) 
   const nrApi = helper.getAgentApi()
 
   // Do after instrumentation to ensure express isn't loaded too soon.
-  const { ApolloServer, gql, apolloVersion, startStandaloneServer } = requireApolloServer(__dirname)
+  const { ApolloServer, gql, apolloVersion, startStandaloneServer } = requireApolloServer(testDir)
 
   const subGraphPlugins = []
 
@@ -77,13 +79,13 @@ async function teardownGateway({ ctx }) {
     libraryService.server.stop()
   ])
   helper.unloadAgent(agent)
-  unloadModules(__dirname)
+  unloadModules(testDir)
 }
 
 async function loadGateway({ ApolloServer, startStandaloneServer, services, plugins }) {
   const name = 'Gateway'
 
-  const { ApolloGateway, IntrospectAndCompose } = require('@apollo/gateway')
+  const { ApolloGateway, IntrospectAndCompose } = loadModule('@apollo/gateway', testDir)
 
   const gateway = new ApolloGateway({
     supergraphSdl: new IntrospectAndCompose({
@@ -119,7 +121,7 @@ async function loadMagazines({ ApolloServer, gql, startStandaloneServer, plugins
 }
 
 async function loadServer({ ApolloServer, config, plugins, startStandaloneServer }) {
-  const { buildSubgraphSchema } = require('@apollo/subgraph')
+  const { buildSubgraphSchema } = loadModule('@apollo/subgraph', testDir)
 
   const { name, typeDefs, resolvers } = config
 

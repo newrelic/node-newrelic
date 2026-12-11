@@ -1,0 +1,37 @@
+{
+  "name": "apollo-server-esm-tests",
+  "targets": [{"name":"@apollo/server","minAgentVersion":"14.0.0"}],
+  "version": "0.0.0",
+  "type": "module",
+  "private": true,
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "tests": [
+    {
+      "engines": {
+        "node": ">=22.18.0"
+      },
+      "dependencies": {
+        "@apollo/server": {
+          "versions": ">=6.0.0",
+          "comment": "6.0.0 is ESM-only; earlier versions are tested in apollo-server"
+        },
+        "graphql": {
+          "versions": ">=17.1.0",
+          "samples": 1
+        },
+        "graphql-tag": "latest"
+      },
+      "files": [
+        "transaction-naming.test.mjs",
+        "segments.test.mjs",
+        "errors.test.mjs",
+        "attributes.test.mjs",
+        "query-obfuscation.test.mjs",
+        "metrics.test.mjs"
+      ]
+    }
+  ],
+  "dependencies": {}
+}

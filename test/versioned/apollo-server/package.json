@@ -14,7 +14,12 @@
         "node": ">=22"
       },
       "dependencies": {
-        "@apollo/server": ">=4.0.0",
+        "@apollo/server": ">=4.0.0 <6.0.0",
+        "graphql": {
+          "versions": "^16.11.0",
+          "samples": 1,
+          "comment": "@apollo/server 6+ requires graphql 17 and is tested in apollo-server-esm"
+        },
         "graphql-tag": "latest"
       },
       "files": [

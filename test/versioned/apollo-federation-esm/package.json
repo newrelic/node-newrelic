@@ -1,0 +1,39 @@
+{
+  "name": "apollo-federation-esm-tests",
+  "targets": [{"name":"@apollo/gateway","minAgentVersion":"14.0.0"}],
+  "version": "0.0.0",
+  "type": "module",
+  "private": true,
+  "tests": [
+    {
+      "engines": {
+        "node": ">=22.18.0"
+      },
+      "dependencies": {
+        "@apollo/subgraph": "latest",
+        "@apollo/gateway": {
+          "versions": ">=2.14.5",
+          "comment": "2.14.5 is the first version to support graphql 17"
+        },
+        "@apollo/server": {
+          "versions": ">=6.0.0",
+          "samples": 1,
+          "comment": "6.0.0 is ESM-only; earlier versions are tested in apollo-federation"
+        },
+        "graphql": {
+          "versions": ">=17.1.0",
+          "samples": 1
+        },
+        "graphql-tag": "latest"
+      },
+      "files": [
+        "segments.test.mjs",
+        "service-definition-and-healthcheck-filtering.test.mjs",
+        "transaction-naming.test.mjs",
+        "sub-graph-transactions.test.mjs",
+        "query-obfuscation.test.mjs"
+      ]
+    }
+  ],
+  "dependencies": {}
+}

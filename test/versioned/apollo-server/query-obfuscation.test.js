@@ -7,12 +7,13 @@
 
 const test = require('node:test')
 
-const { afterEach, setupCoreTest } = require('../../lib/apollo/test-tools')
+const { afterEach, getTestDir, setupCoreTest } = require('../../lib/apollo/test-tools')
 const assert = require('node:assert')
 const { executeQuery, executeJson } = require('../../lib/apollo/test-client')
 const { checkResult } = require('../../lib/apollo/common')
 const { findSegment } = require('../../lib/metrics_helper')
 
+const testDir = getTestDir(__dirname)
 const SEGMENT_DESTINATION = 0x20
 const ANON_PLACEHOLDER = '<anonymous>'
 const QUERY_ATTRIBUTE_NAME = 'graphql.operation.query'
@@ -243,12 +244,12 @@ queryObfuscationTests.push({
 })
 
 test.afterEach(async (ctx) => {
-  await afterEach({ t: ctx, testDir: __dirname })
+  await afterEach({ t: ctx, testDir })
 })
 
 for (const qoTest of queryObfuscationTests) {
   test(qoTest.name, async (t) => {
-    await setupCoreTest({ t, pluginConfig, testDir: __dirname })
+    await setupCoreTest({ t, pluginConfig, testDir })
     await qoTest.fn(t)
   })
 }

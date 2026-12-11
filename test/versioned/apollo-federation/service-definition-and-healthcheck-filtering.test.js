@@ -7,16 +7,17 @@
 const test = require('node:test')
 const assert = require('node:assert')
 const helper = require('../../lib/agent_helper')
+const { getTestDir, requireApolloServer } = require('../../lib/apollo/test-tools')
 
 const { loadLibraries, loadGateway } = require('./federated-gateway-server-setup')
+
+const testDir = getTestDir(__dirname)
 
 async function setup(agentConfig = {}) {
   const agent = helper.instrumentMockedAgent(agentConfig)
 
   // Do after instrumentation to ensure express isn't loaded too soon.
-  const { ApolloServer } = require('@apollo/server')
-  const gql = require('graphql-tag')
-  const { startStandaloneServer } = require('@apollo/server/standalone')
+  const { ApolloServer, gql, startStandaloneServer } = requireApolloServer(testDir)
 
   const libraryService = await loadLibraries({ ApolloServer, startStandaloneServer, gql })
   const libraryServer = libraryService.server

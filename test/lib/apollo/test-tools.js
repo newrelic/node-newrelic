@@ -9,6 +9,8 @@
 
 module.exports = {
   afterEach,
+  getTestDir,
+  loadModule,
   requireApolloServer,
   setupCoreTest,
   unloadModules
@@ -20,6 +22,20 @@ const path = require('node:path')
 const helper = require('../agent_helper')
 const setupErrorSchema = require('./error-setup')
 const { getTypeDefs, getResolvers } = require('./data-definitions')
+
+/**
+ * Determines the versioned test directory that Apollo packages should be
+ * resolved from. The ESM suites (e.g. `apollo-server-esm`) reuse the CommonJS
+ * test files, and set `APOLLO_TEST_DIR` so that packages are resolved from
+ * their own `node_modules` instead of the CommonJS suite's.
+ *
+ * @param {string} defaultDir The directory of the test file, i.e. `__dirname`.
+ *
+ * @returns {string} The directory to resolve Apollo packages from.
+ */
+function getTestDir(defaultDir) {
+  return process.env.APOLLO_TEST_DIR ?? defaultDir
+}
 
 async function afterEach({ t, testDir }) {
   const { agent, server } = t.nr

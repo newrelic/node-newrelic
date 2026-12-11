@@ -8,9 +8,10 @@
 const test = require('node:test')
 const assert = require('node:assert')
 const crypto = require('node:crypto')
-const { afterEach, setupCoreTest } = require('../../lib/apollo/test-tools')
+const { afterEach, getTestDir, setupCoreTest } = require('../../lib/apollo/test-tools')
 const { executeQuery, executeQueryBatch, executeJson, makeRequest } = require('../../lib/apollo/test-client')
 const { assertMetrics } = require('../../lib/custom-assertions')
+const testDir = getTestDir(__dirname)
 const ANON_PLACEHOLDER = '<anonymous>'
 const UNKNOWN_OPERATION = '<unknown>'
 const OPERATION_PREFIX = 'GraphQL/operation/ApolloServer'
@@ -488,19 +489,19 @@ tests.push({
 })
 
 test.afterEach(async (ctx) => {
-  await afterEach({ t: ctx, testDir: __dirname })
+  await afterEach({ t: ctx, testDir })
 })
 
 for (const metricTest of tests) {
   test(metricTest.name, async (t) => {
-    await setupCoreTest({ t, testDir: __dirname })
+    await setupCoreTest({ t, testDir })
     await metricTest.fn(t)
   })
 }
 
 for (const metricTest of tests) {
   test(`capture field metrics: ${metricTest.name}`, async (t) => {
-    await setupCoreTest({ t, agentConfig: { apollo_server: { field_metrics: true } }, testDir: __dirname })
+    await setupCoreTest({ t, agentConfig: { apollo_server: { field_metrics: true } }, testDir })
     await metricTest.fn(t)
   })
 }
@@ -508,7 +509,7 @@ for (const metricTest of tests) {
 // `collapse_field_metrics` needs its own `field_metrics`/`collapse_field_metrics`
 // config combination per case, so these run outside the generic `tests` loop above.
 test('field metrics keep per-item names for list arguments by default', async (t) => {
-  await setupCoreTest({ t, agentConfig: { apollo_server: { field_metrics: true } }, testDir: __dirname })
+  await setupCoreTest({ t, agentConfig: { apollo_server: { field_metrics: true } }, testDir })
   const { agent, serverUrl } = t.nr
   const { promise, resolve } = Promise.withResolvers()
 
@@ -540,7 +541,7 @@ test('field metrics collapse list arguments into one metric when collapse_field_
   await setupCoreTest({
     t,
     agentConfig: { apollo_server: { field_metrics: true, collapse_field_metrics: true } },
-    testDir: __dirname
+    testDir
   })
   const { agent, serverUrl } = t.nr
   const { promise, resolve } = Promise.withResolvers()
@@ -567,7 +568,7 @@ test('field metrics should not collapse non-list object keys that merely look li
   await setupCoreTest({
     t,
     agentConfig: { apollo_server: { field_metrics: true, collapse_field_metrics: true } },
-    testDir: __dirname
+    testDir
   })
   const { agent, serverUrl } = t.nr
   const { promise, resolve } = Promise.withResolvers()

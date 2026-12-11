@@ -6,13 +6,14 @@
 'use strict'
 
 const test = require('node:test')
-const { afterEach, setupCoreTest } = require('../../lib/apollo/test-tools')
+const { afterEach, getTestDir, setupCoreTest } = require('../../lib/apollo/test-tools')
 const assert = require('node:assert')
 const { executeQuery, executeJson } = require('../../lib/apollo/test-client')
 const { match } = require('../../lib/custom-assertions')
 const { findSegment } = require('../../lib/metrics_helper')
 const helper = require('../../lib/agent_helper')
 
+const testDir = getTestDir(__dirname)
 const SEGMENT_DESTINATION = 0x20
 const SPAN_DESTINATION = 0x10
 const ANON_PLACEHOLDER = '<anonymous>'
@@ -697,12 +698,12 @@ function customOperationAttrs(context) {
 }
 
 test.afterEach(async (ctx) => {
-  await afterEach({ t: ctx, testDir: __dirname })
+  await afterEach({ t: ctx, testDir })
 })
 
 for (const attrTest of attributesTestSuite) {
   test(attrTest.name, async (t) => {
-    await setupCoreTest({ t, testDir: __dirname })
+    await setupCoreTest({ t, testDir })
     const api = helper.getAgentApi()
     api.setApolloOperationAttributesCallback(customOperationAttrs)
     api.setApolloResolverAttributesCallback(customResolverAttrs)

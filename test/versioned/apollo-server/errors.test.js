@@ -7,10 +7,11 @@
 
 const test = require('node:test')
 
-const { afterEach, setupCoreTest } = require('../../lib/apollo/test-tools')
+const { afterEach, getTestDir, setupCoreTest } = require('../../lib/apollo/test-tools')
 const assert = require('node:assert')
 const { executeQuery, makeRequest } = require('../../lib/apollo/test-client')
 
+const testDir = getTestDir(__dirname)
 const ANON_PLACEHOLDER = '<anonymous>'
 const UNKNOWN_OPERATION = '<unknown>'
 const OPERATION_PREFIX = 'GraphQL/operation/ApolloServer'
@@ -460,12 +461,12 @@ errorsTests.push({
 })
 
 test.afterEach(async (ctx) => {
-  await afterEach({ t: ctx, testDir: __dirname })
+  await afterEach({ t: ctx, testDir })
 })
 
 for (const errorTest of errorsTests) {
   test(errorTest.name, async (t) => {
-    await setupCoreTest({ t, agentConfig, testDir: __dirname })
+    await setupCoreTest({ t, agentConfig, testDir })
     await errorTest.fn(t)
   })
 }

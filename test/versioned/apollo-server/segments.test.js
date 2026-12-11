@@ -8,7 +8,7 @@
 const test = require('node:test')
 const helper = require('../../lib/agent_helper')
 const { executeQuery, executeQueryBatch } = require('../../lib/apollo/test-client')
-const { afterEach, setupCoreTest } = require('../../lib/apollo/test-tools')
+const { afterEach, getTestDir, setupCoreTest } = require('../../lib/apollo/test-tools')
 const { makeDbClient } = require('../../lib/apollo/data-definitions')
 const {
   checkResult,
@@ -21,6 +21,7 @@ const assert = require('node:assert')
 const semver = require('semver')
 const { assertSegments, assertMetrics, assertPackageMetrics } = require('../../lib/custom-assertions')
 
+const testDir = getTestDir(__dirname)
 const ANON_PLACEHOLDER = '<anonymous>'
 const UNKNOWN_OPERATION = '<unknown>'
 const OPERATION_PREFIX = 'GraphQL/operation/ApolloServer'
@@ -29,7 +30,7 @@ const FIELD_PREFIX = 'GraphQL/field/ApolloServer'
 const SPAN_DESTINATION = 0x10
 
 test.afterEach(async (ctx) => {
-  await afterEach({ t: ctx, testDir: __dirname })
+  await afterEach({ t: ctx, testDir })
 })
 
 const segmentsTests = []
@@ -885,7 +886,7 @@ segmentsTests.push({
 
 for (const defTest of segmentsTests) {
   test(`non-scalar: ${defTest.name}`, async (t) => {
-    await setupCoreTest({ t, testDir: __dirname })
+    await setupCoreTest({ t, testDir })
     const prefix = semver.gte(t.nr.apolloServerPkg.apolloVersion, '5.0.0')
       ? 'WebTransaction/Nodejs/POST'
       : 'WebTransaction/Expressjs/POST'
@@ -897,7 +898,7 @@ for (const defTest of segmentsTests) {
 const agentConfig = { apollo_server: { scalars: true } }
 for (const scalarTest of segmentsTests) {
   test(`scalar: ${scalarTest.name}`, async (t) => {
-    await setupCoreTest({ t, testDir: __dirname, agentConfig })
+    await setupCoreTest({ t, testDir, agentConfig })
     const prefix = semver.gte(t.nr.apolloServerPkg.apolloVersion, '5.0.0')
       ? 'WebTransaction/Nodejs/POST'
       : 'WebTransaction/Expressjs/POST'
@@ -927,7 +928,7 @@ test('skipped scalar segment: async (db-querying) resolver still runs in the ope
   const DB_SEGMENT_NAME = 'Datastore/statement/Custom/summary/select'
   await setupCoreTest({
     t,
-    testDir: __dirname,
+    testDir,
     // Provide the resolver a db client that records the query via startSegment.
     // Passed as a factory because the public API only exists once the agent is
     // loaded inside setupCoreTest.
@@ -1006,7 +1007,7 @@ test('resolver filter callback: overrides default scalar-only skip logic', async
   // that only top-level (Query/Mutation) fields get a resolve segment, even
   // though `libraries`/`books`/`author` are non-scalar object fields that the
   // built-in logic would otherwise always keep.
-  await setupCoreTest({ t, testDir: __dirname })
+  await setupCoreTest({ t, testDir })
   const prefix = semver.gte(t.nr.apolloServerPkg.apolloVersion, '5.0.0')
     ? 'WebTransaction/Nodejs/POST'
     : 'WebTransaction/Expressjs/POST'
@@ -1082,7 +1083,7 @@ test('resolver filter callback: a throwing callback fails safe by keeping the se
   // If the user's filter callback throws, that's a bug in their code, not ours --
   // it must not break the actual GraphQL resolution, and the safe default is to
   // keep instrumenting (rather than silently going dark for that field).
-  await setupCoreTest({ t, testDir: __dirname })
+  await setupCoreTest({ t, testDir })
   t.nr.TRANSACTION_PREFIX = transactionPrefix(t.nr.apolloServerPkg.apolloVersion)
   const { agent, serverUrl } = t.nr
 
@@ -1128,7 +1129,7 @@ test('resolver filter callback: a throwing callback fails safe by keeping the se
 })
 
 test('resolver filter callback: receives source, args, and contextValue', async (t) => {
-  await setupCoreTest({ t, testDir: __dirname, contextValue: { marker: 'filter-test' } })
+  await setupCoreTest({ t, testDir, contextValue: { marker: 'filter-test' } })
   t.nr.TRANSACTION_PREFIX = transactionPrefix(t.nr.apolloServerPkg.apolloVersion)
   const { agent, serverUrl } = t.nr
 
@@ -1193,7 +1194,7 @@ test('resolver filter callback: can keep a segment the default scalar logic woul
   // The default config (apollo_server.scalars: false) never creates a segment for
   // a non-top-level scalar field. A registered filter callback is the sole
   // authority on the decision, so returning `true` must override that default.
-  await setupCoreTest({ t, testDir: __dirname })
+  await setupCoreTest({ t, testDir })
   t.nr.TRANSACTION_PREFIX = transactionPrefix(t.nr.apolloServerPkg.apolloVersion)
   const { agent, serverUrl } = t.nr
 
@@ -1230,7 +1231,7 @@ test('resolver filter callback: can keep a segment the default scalar logic woul
 })
 
 test('resolver filter callback: field metrics are captured independently of the filter decision', async (t) => {
-  await setupCoreTest({ t, testDir: __dirname, agentConfig: { apollo_server: { field_metrics: true } } })
+  await setupCoreTest({ t, testDir, agentConfig: { apollo_server: { field_metrics: true } } })
   t.nr.TRANSACTION_PREFIX = transactionPrefix(t.nr.apolloServerPkg.apolloVersion)
   const { agent, serverUrl } = t.nr
 
@@ -1297,7 +1298,7 @@ test('resolver filter callback: field metrics are captured independently of the 
 })
 
 test('resolver filter callback: composes with the resolver attributes callback', async (t) => {
-  await setupCoreTest({ t, testDir: __dirname })
+  await setupCoreTest({ t, testDir })
   t.nr.TRANSACTION_PREFIX = transactionPrefix(t.nr.apolloServerPkg.apolloVersion)
   const { agent, serverUrl } = t.nr
 
@@ -1357,7 +1358,7 @@ test('resolver filter callback: composes with the resolver attributes callback',
 test('fragmented trace does not add segments to trace but still records metrics for operation/resolver actions', async (t) => {
   // set the max_trace_segments to 7 to exclude capturing the operation and resolver segments as part of tx trace
   // see: https://github.com/newrelic/newrelic-node-apollo-server-plugin/issues/344
-  await setupCoreTest({ t, testDir: __dirname, agentConfig: { max_trace_segments: 7 } })
+  await setupCoreTest({ t, testDir, agentConfig: { max_trace_segments: 7 } })
   const { agent, serverUrl } = t.nr
   const { promise, resolve } = Promise.withResolvers()
   const expectedName = 'testQuery'
