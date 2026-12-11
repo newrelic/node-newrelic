@@ -23,7 +23,8 @@ Each item in the array is a rule object with the following properties:
   The unique name of the transformation rule.
 
 - **type** (`string`):  
-  The type of the rule. Must be one of: `producer`, `consumer`, `external`, `server`, `db`, `internal`. 
+  The type of the rule. Must be one of: `producer`, `consumer`, `external`, `server`, `db`, `internal`, `passthrough`. 
+  `passthrough` keeps the span as-is: like `internal`, the segment is named from the span name and records no type-specific metrics (e.g. `External/*`), but the span event keeps the original OTel span kind. It is used for GenAI client spans.
 
 - **matcher** (`object`):  
   Defines the criteria for matching spans to this rule.

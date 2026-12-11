@@ -114,7 +114,7 @@ test('gen ai client span matches OtelGenAiClient rule', () => {
   assert.equal(rule.type, 'passthrough')
 })
 
-test('gen ai client span with http attributes matches the earlier http client rule', () => {
+test('gen ai client span with http attributes matches OtelGenAiClient before the http client rules', () => {
   const engine = new RulesEngine()
   const span = tracer.startSpan('chat gpt-5.6-luna', { kind: SpanKind.CLIENT }, ROOT_CONTEXT)
   span.setAttribute('gen_ai.operation.name', 'chat')
@@ -125,7 +125,7 @@ test('gen ai client span with http attributes matches the earlier http client ru
 
   const rule = engine.test(span)
   assert.notEqual(rule, undefined)
-  assert.equal(rule.name, 'OtelHttpClient1_23')
+  assert.equal(rule.name, 'OtelGenAiClient')
 })
 
 test('gen ai internal span matches fallback internal rule', () => {

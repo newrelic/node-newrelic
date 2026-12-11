@@ -7,7 +7,7 @@
     "required": ["name", "type", "matcher"],
     "properties": {
       "name": { "type": "string" },
-      "type": { "enum": ["producer", "consumer", "external", "server", "db", "internal"] },
+      "type": { "enum": ["producer", "consumer", "external", "server", "db", "internal", "passthrough"] },
       "matcher": {
         "type": "object",
         "required": ["required_span_kinds", "required_attribute_keys"],
