@@ -11,18 +11,11 @@
       },
       "dependencies": {
         "@apollo/subgraph": "latest",
-        "@apollo/gateway": {
-          "versions": ">=2.14.5",
-          "comment": "2.14.5 is the first version to support graphql 17"
-        },
+        "@apollo/gateway": ">=2.14.5",
         "@apollo/server": {
           "versions": ">=6.0.0",
           "samples": 1,
           "comment": "6.0.0 is ESM-only; earlier versions are tested in apollo-federation"
-        },
-        "graphql": {
-          "versions": ">=17.1.0",
-          "samples": 1
         },
         "graphql-tag": "latest"
       },

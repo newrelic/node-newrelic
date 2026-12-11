@@ -13,14 +13,7 @@
         "node": ">=22.18.0"
       },
       "dependencies": {
-        "@apollo/server": {
-          "versions": ">=6.0.0",
-          "comment": "6.0.0 is ESM-only; earlier versions are tested in apollo-server"
-        },
-        "graphql": {
-          "versions": ">=17.1.0",
-          "samples": 1
-        },
+        "@apollo/server": ">=6.0.0",
         "graphql-tag": "latest"
       },
       "files": [

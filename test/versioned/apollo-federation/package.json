@@ -13,12 +13,8 @@
         "@apollo/gateway": ">=2.3.0",
         "@apollo/server": {
           "versions": ">=4.0.0 <6.0.0",
-          "samples": 1
-        },
-        "graphql": {
-          "versions": "^16.11.0",
           "samples": 1,
-          "comment": "@apollo/server 6+ requires graphql 17 and is tested in apollo-federation-esm"
+          "comment": "6.0.0 is ESM-only and is tested in apollo-federation-esm"
         },
         "graphql-tag": "latest"
       },
