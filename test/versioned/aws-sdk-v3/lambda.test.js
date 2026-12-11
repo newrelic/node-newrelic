@@ -227,4 +227,40 @@ test('LambdaClient', async (t) => {
       })
     })
   })
+
+  await t.test('InvokeCommand propagates request errors so the SDK can retry', async (t) => {
+    const { server, agent, InvokeCommand } = t.nr
+    agent.config.cloud.aws.account_id = 123456789123
+    server.removeAllListeners('request')
+    server.on('request', (req) => req.socket.destroy())
+
+    const { LambdaClient } = require('@aws-sdk/client-lambda')
+    const service = new LambdaClient({
+      credentials: FAKE_CREDENTIALS,
+      endpoint: `http://localhost:${server.address().port}`,
+      region: 'us-east-1',
+      maxAttempts: 2
+    })
+
+    await helper.runInTransaction(agent, async () => {
+      const cmd = new InvokeCommand({ FunctionName: 'funcName' })
+      await assert.rejects(service.send(cmd), (err) => {
+        assert.equal(err.code, 'ECONNRESET')
+        assert.equal(err.$metadata.attempts, 2)
+        return true
+      })
+    })
+  })
+
+  await t.test('InvokeCommand outside of a transaction succeeds on a previously instrumented client', async (t) => {
+    const { service, agent, InvokeCommand } = t.nr
+    agent.config.cloud.aws.account_id = 123456789123
+
+    await helper.runInTransaction(agent, async (tx) => {
+      await service.send(new InvokeCommand({ FunctionName: 'funcName' }))
+      tx.end()
+    })
+
+    await assert.doesNotReject(service.send(new InvokeCommand({ FunctionName: 'funcName' })))
+  })
 })
