@@ -77,8 +77,8 @@ test('transformation rules module', async (t) => {
     }
   })
 
-  await t.test('should contain 33 rules', () => {
-    assert.equal(rules.length, 33, 'should have exactly 33 rules')
+  await t.test('should contain 34 rules', () => {
+    assert.equal(rules.length, 34, 'should have exactly 34 rules')
   })
 
   await t.test('should load rules in correct order', () => {
@@ -104,6 +104,7 @@ test('transformation rules module', async (t) => {
       'OtelDbClientDynamo1_17',
       'OtelDbClient1_17',
       'OtelDbClientPrisma1_40',
+      'OtelGenAiClient',
       'OtelHttpClient1_23',
       'OtelHttpClient1_17',
       'OtelRpcClient1_23',
@@ -154,7 +155,8 @@ test('transformation rules module', async (t) => {
         'OtelRpcClient1_17', 'FallbackClient'
       ],
       producer: ['Producer_1_30', 'Producer_1_24', 'ProducerSQS_1_17', 'Producer_1_17', 'FallbackProducer'],
-      internal: ['Fallback']
+      internal: ['Fallback'],
+      passthrough: ['OtelGenAiClient']
     }
 
     for (const [type, expectedNames] of Object.entries(expectedTypes)) {
@@ -211,7 +213,7 @@ test('transformation rules module', async (t) => {
   })
 
   await t.test('client rules should require client span kind', () => {
-    const clientRules = rules.filter((rule) => ['db', 'external'].includes(rule.type))
+    const clientRules = rules.filter((rule) => ['db', 'external'].includes(rule.type) || rule.name === 'OtelGenAiClient')
     clientRules.forEach((rule) => {
       assert.ok(rule.matcher.required_span_kinds.includes('client'),
         `${rule.name} should require client span kind`)
@@ -226,12 +228,13 @@ test('transformation rules module', async (t) => {
     })
   })
 
-  await t.test('internal rules should require internal span kind', () => {
-    const internalRules = rules.filter((rule) => rule.type === 'internal')
-    internalRules.forEach((rule) => {
-      assert.ok(rule.matcher.required_span_kinds.includes('internal'),
-        `${rule.name} should require internal span kind`)
-    })
+  await t.test('internal fallback rule should require internal span kind', () => {
+    // `type` is decoupled from span kind: non-internal rules may use the
+    // `passthrough` type to pass a span through with its original name and
+    // span kind (e.g. `OtelGenAiClient`). Only the internal fallback must
+    // match internal spans.
+    const fallbackRule = rules.find((rule) => rule.name === 'Fallback')
+    assert.deepEqual(fallbackRule.matcher.required_span_kinds, ['internal'])
   })
 
   await t.test('specific rules should have expected matchers', () => {
@@ -260,6 +263,14 @@ test('transformation rules module', async (t) => {
       { 'db.system.name': ['mongodb'] },
       'OtelDbClientMongo1_40 should have mongodb condition'
     )
+
+    const otelGenAiClient = rules.find((rule) => rule.name === 'OtelGenAiClient')
+    assert.deepEqual(
+      otelGenAiClient.matcher,
+      { required_span_kinds: ['client'], required_attribute_keys: ['gen_ai.operation.name'] },
+      'OtelGenAiClient should match client spans with gen_ai.operation.name'
+    )
+    assert.equal(otelGenAiClient.segment, undefined, 'OtelGenAiClient should not template a segment name')
   })
 
   await t.test('rules with attribute conditions should be properly configured', () => {

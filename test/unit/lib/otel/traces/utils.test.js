@@ -11,7 +11,7 @@ const assert = require('node:assert')
 const { extractAttributeValue } = require('#agentlib/otel/traces/utils.js')
 const dynamo140 = require('#agentlib/otel/traces/transformation-rules/308-OtelDbClientDynamo1_40.json')
 const dynamo117 = require('#agentlib/otel/traces/transformation-rules/309-OtelDbClientDynamo1_17.json')
-const lambda117 = require('#agentlib/otel/traces/transformation-rules/315-OtelLambdaClient1_17.json')
+const lambda117 = require('#agentlib/otel/traces/transformation-rules/316-OtelLambdaClient1_17.json')
 
 const ACCOUNT_ID = '123456789012'
 

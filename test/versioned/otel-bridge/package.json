@@ -18,41 +18,28 @@
 
     {
       "engines": {
-        "node": ">=22"
+        "node": ">=22.15.0"
       },
       "dependencies": {
-        "@opentelemetry/instrumentation": "^0.300.0",
-        "@opentelemetry/instrumentation-pino": "^0.70.0",
-        "pino": "^9.7.0"
+        "@opentelemetry/instrumentation": "^0.302.0",
+        "@opentelemetry/instrumentation-amqplib": "^0.73.0",
+        "@opentelemetry/instrumentation-openai": "^0.24.0",
+        "@opentelemetry/instrumentation-pino": "^0.72.0",
+        "@opentelemetry/instrumentation-undici": "^0.36.0",
+        "amqplib": "^0.10.9",
+        "openai": {
+          "versions": ">=4.19.0 <7",
+          "samples": 1
+        },
+        "pino": {
+          "versions": "^9.7.0",
+          "samples": 1
+        }
       },
       "files": [
-        "logs.test.js"
-      ]
-    },
-
-    {
-      "engines": {
-        "node": ">=22"
-      },
-      "dependencies": {
-        "@opentelemetry/instrumentation": "^0.203.0",
-        "@opentelemetry/instrumentation-amqplib": "^0.54.0",
-        "amqplib": "^0.10.9"
-      },
-      "files": [
-        "span-links.test.js"
-      ]
-    },
-
-    {
-      "engines": {
-        "node": ">=22"
-      },
-      "dependencies": {
-        "@opentelemetry/instrumentation": "^0.203.0",
-        "@opentelemetry/instrumentation-undici": "^0.19.0"
-      },
-      "files": [
+        "gen-ai.test.js",
+        "logs.test.js",
+        "span-links.test.js",
         "timed-event.test.js"
       ]
     }
