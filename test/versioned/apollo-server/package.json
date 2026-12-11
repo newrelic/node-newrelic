@@ -11,6 +11,7 @@
   },
   "tests": [
     {
+      "cleanInstall": true,
       "engines": {
         "node": ">=22"
       },

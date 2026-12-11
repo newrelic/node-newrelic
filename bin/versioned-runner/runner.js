@@ -6,6 +6,7 @@
 'use strict'
 /* eslint-disable no-console */
 
+const fs = require('node:fs/promises')
 const path = require('path')
 const cp = require('child_process')
 // +) Exit codes greater than zero mean the test failed.
@@ -46,6 +47,11 @@ async function installPackages() {
   return new Promise((resolve, reject) => {
     process.once('message', async function handler() {
       process.send({ status: 'installing' })
+
+      if (process.env.CLEAN_INSTALL === 'true') {
+        await fs.rm(path.resolve('node_modules'), { recursive: true, force: true })
+      }
+
       if (packages.length === 0) {
         resolve()
       }

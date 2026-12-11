@@ -118,6 +118,14 @@ that are specific to our versioned test runner. The following is a
         "node": ">=22"
       },
       
+      // `cleanInstall` makes the runner delete the suite's `node_modules` before
+      // it installs each new set of packages for this block. Use it when
+      // versions in the block cannot be installed over one another, e.g.
+      // `npm install` fails with `ERESOLVE` because the previous set's peer
+      // dependencies (such as `graphql` 16 versus 17) are still on disk. It is
+      // slower than the default incremental install, so leave it off otherwise.
+      "cleanInstall": true,
+
       // `dependencies` lists dependencies that a needed in order to execute
       // the test block. In most cases, only the module under test will be
       // present.

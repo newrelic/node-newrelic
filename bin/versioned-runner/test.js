@@ -121,6 +121,13 @@ Test.prototype.run = function run() {
     PKG_TYPE: this.type
   }
 
+  // Test blocks that set `cleanInstall` install every new package set into an
+  // empty `node_modules`. npm would otherwise resolve the incoming packages
+  // together with the previous set's leftovers, which can fail with ERESOLVE.
+  if (task.cleanInstall && pkgs.length > 0) {
+    additionalArgs.CLEAN_INSTALL = 'true'
+  }
+
   if ((this.type === 'module' || this.forceEsmLoader) && process.env.NR_LOADER) {
     // The test loader is defined in the agent, so this uses process.cwd() instead of __directory.
     const cwd = process.cwd()

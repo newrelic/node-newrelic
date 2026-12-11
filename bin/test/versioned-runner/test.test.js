@@ -19,6 +19,7 @@ const pkgVersions = {
 }
 
 const ESM_MOCK_DIR = path.resolve(__dirname, 'mock-esm-tests')
+const CLEAN_MOCK_DIR = path.resolve(__dirname, 'mock-clean-install-tests')
 const FORCE_ESM_MOCK_DIR = path.resolve(__dirname, 'mock-force-esm-tests')
 
 test('Test construction', function (t) {
@@ -130,6 +131,39 @@ test('forceEsmLoader', async (t) => {
       testRun.continue()
       end()
     })
+  })
+})
+
+test('cleanInstall', async (t) => {
+  const cp = require('child_process')
+  const versions = { redis: { versions: ['1.0.0', '2.0.1'], latest: '2.0.1' } }
+
+  t.beforeEach(() => {
+    sinon.spy(cp, 'spawn')
+  })
+
+  t.afterEach(() => {
+    cp.spawn.restore()
+  })
+
+  await t.test('should request a clean install whenever the package set changes', () => {
+    const test = new Test(CLEAN_MOCK_DIR, versions)
+    const runs = [test.run(), test.run()]
+    const flags = cp.spawn.args.map((args) => args[2].env.CLEAN_INSTALL)
+
+    assert.deepEqual(flags, ['true', 'true'])
+    for (const run of runs) {
+      run._child.kill()
+    }
+  })
+
+  await t.test('should not request a clean install unless the block opts in', () => {
+    const test = new Test(MOCK_TEST_DIR, pkgVersions)
+    const run = test.run()
+    const { env } = cp.spawn.args[0][2]
+
+    assert.notEqual(env.CLEAN_INSTALL, 'true')
+    run._child.kill()
   })
 })
 
