@@ -30,7 +30,7 @@ supported by the agent.
 | `@koa/router` | 12.0.1 | 15.7.1 | 3.2.0 |
 | `@langchain/aws` | 0.1.3 | 1.5.4 | 13.8.0 |
 | `@langchain/core` | 0.2.0 | 1.5.4 | 11.13.0 |
-| `@langchain/langgraph` | 1.0.0 | 1.7.9 | 13.12.0 |
+| `@langchain/langgraph` | 1.0.0 | 1.7.10 | 13.12.0 |
 | `@langchain/openai` | 0.2.0 | 1.8.8 | 11.13.0 |
 | `@modelcontextprotocol/sdk` | 1.13.0 | 1.32.2 | 13.2.0 |
 | `@nestjs/core` | 10.0.0 | 12.6.3 | 10.1.0 |
@@ -55,7 +55,7 @@ supported by the agent.
 | `mysql` | 2.16.0 | 2.18.1 | 1.32.0 |
 | `mysql2` | 3.0.0 | 3.26.6 | 1.32.0 |
 | `next` | 14.0.0 | 16.5.1 | 12.0.0 |
-| `openai` | 4.0.0 | 7.72.0 | 11.13.0 |
+| `openai` | 4.0.0 | 7.73.0 | 11.13.0 |
 | `pg` | 8.2.0 | 8.23.1 | 9.0.0 |
 | `pg-native` | 3.0.0 | 3.9.1 | 9.0.0 |
 | `pino` | 8.0.0 | 10.4.0 | 8.11.0 |
