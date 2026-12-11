@@ -10,6 +10,7 @@ const assert = require('node:assert')
 
 const helper = require('#testlib/agent_helper.js')
 const { getVendors } = require('#agentlib/utilization/index.js')
+const dockerInfo = require('#agentlib/utilization/docker-info.js')
 
 describe('getVendors', () => {
   test.beforeEach(function (ctx) {
@@ -288,6 +289,88 @@ describe('getVendors', () => {
       ]),
       true
     )
+  })
+
+  describe('docker id on ECS awsvpc', () => {
+    const PAUSE_ID = '34e406d3c206e1469c51a98c8fbe9cf487dad404898902abfba28d3514b48709'
+    const APP_ID = '47c6f6bfab5fa88961154e82121c2ce8a5efb5a76e28cde00feff3355164bb99'
+
+    function getDockerVendors(agent, { docker, ecs }) {
+      return getVendors(agent, {
+        vendorDataFuncs: {
+          docker(agentArg, cb) {
+            cb(null, docker)
+          },
+          ecs(agentArg, cb) {
+            cb(null, ecs)
+          }
+        }
+      })
+    }
+
+    test('uses ECS metadata DockerId when it differs from the file id', async (ctx) => {
+      const { agent } = ctx.nr
+      const docker = { id: PAUSE_ID }
+      const vendors = await getDockerVendors(agent, { docker, ecs: { ecsDockerId: APP_ID } })
+
+      assert.deepStrictEqual(vendors.docker, { id: APP_ID })
+      assert.deepStrictEqual(vendors.ecs, { ecsDockerId: APP_ID })
+      assert.deepStrictEqual(docker, { id: PAUSE_ID }, 'should not mutate the vendor result')
+    })
+
+    test('keeps docker id when ids are equal', async (ctx) => {
+      const { agent } = ctx.nr
+      const vendors = await getDockerVendors(agent, {
+        docker: { id: APP_ID },
+        ecs: { ecsDockerId: APP_ID }
+      })
+      assert.deepStrictEqual(vendors.docker, { id: APP_ID })
+    })
+
+    const keepCases = {
+      'Fargate DockerId': '1e1698469422439ea356071e581e8545-2769485393',
+      'uppercase hex DockerId': APP_ID.toUpperCase(),
+      'short hex DockerId': APP_ID.slice(0, 63),
+      'long hex DockerId': APP_ID + '0',
+      'empty DockerId': '',
+      'non-string DockerId': 12345
+    }
+    for (const [name, ecsDockerId] of Object.entries(keepCases)) {
+      test(`keeps file id for ${name}`, async (ctx) => {
+        const { agent } = ctx.nr
+        const vendors = await getDockerVendors(agent, { docker: { id: PAUSE_ID }, ecs: { ecsDockerId } })
+        assert.deepStrictEqual(vendors.docker, { id: PAUSE_ID })
+      })
+    }
+
+    test('keeps file id when ECS info is missing', async (ctx) => {
+      const { agent } = ctx.nr
+      const vendors = await getDockerVendors(agent, { docker: { id: PAUSE_ID }, ecs: null })
+      assert.deepStrictEqual(vendors.docker, { id: PAUSE_ID })
+      assert.equal(vendors.ecs, undefined)
+    })
+
+    test('does not add docker info when the file id is missing', async (ctx) => {
+      const { agent } = ctx.nr
+      const vendors = await getDockerVendors(agent, { docker: null, ecs: { ecsDockerId: APP_ID } })
+      assert.equal(vendors.docker, undefined)
+      assert.deepStrictEqual(vendors.ecs, { ecsDockerId: APP_ID })
+    })
+
+    test('does not add docker info when docker detection is disabled', async (ctx) => {
+      const { agent } = ctx.nr
+      agent.config.utilization.detect_docker = false
+      const vendors = await getVendors(agent, {
+        vendorDataFuncs: {
+          docker: dockerInfo.getVendorInfo,
+          ecs(agentArg, cb) {
+            cb(null, { ecsDockerId: APP_ID })
+          }
+        }
+      })
+      assert.equal(vendors.docker, undefined)
+      assert.deepStrictEqual(vendors.ecs, { ecsDockerId: APP_ID })
+    })
   })
 })
 
