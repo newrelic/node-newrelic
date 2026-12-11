@@ -74,6 +74,9 @@ function Test(directory, pkgVersions, opts = {}) {
   this.duration = 0
   this.strict = !!opts.strict
   this.type = pkg.type || 'commonjs'
+  // Loads the ESM loader even when the suite is not `"type": "module"`, e.g.
+  // a CJS suite that dynamically imports ESM-only packages.
+  this.forceEsmLoader = pkg.forceEsmLoader === true
 }
 
 Test.prototype.next = function next() {
@@ -118,13 +121,14 @@ Test.prototype.run = function run() {
     PKG_TYPE: this.type
   }
 
-  if (this.type === 'module' && process.env.NR_LOADER) {
+  if ((this.type === 'module' || this.forceEsmLoader) && process.env.NR_LOADER) {
     // The test loader is defined in the agent, so this uses process.cwd() instead of __directory.
     const cwd = process.cwd()
     const loaderPath = path.resolve(cwd, process.env.NR_LOADER)
     // changing env var for loader so subsequent commonjs
     // runs that have NR_LOADER do not try to load it
     additionalArgs.NR_LOADER = loaderPath
+    additionalArgs.FORCE_ESM_LOADER = String(this.forceEsmLoader)
   }
 
   // file used to override our default npm config from `node-newrelic/.npmrc`

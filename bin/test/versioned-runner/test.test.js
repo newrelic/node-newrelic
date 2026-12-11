@@ -19,6 +19,7 @@ const pkgVersions = {
 }
 
 const ESM_MOCK_DIR = path.resolve(__dirname, 'mock-esm-tests')
+const FORCE_ESM_MOCK_DIR = path.resolve(__dirname, 'mock-force-esm-tests')
 
 test('Test construction', function (t) {
   let test = null
@@ -78,6 +79,52 @@ test('ESM Tests', async (t) => {
       'should use NR_LOADER but resolves path'
     )
     // must force the mocked test run to complete so tap can shut down
+    testRun.continue()
+    testRun.once('completed', function () {
+      testRun.continue()
+      end()
+    })
+  })
+})
+
+test('forceEsmLoader', async (t) => {
+  const cp = require('child_process')
+  const versions = { redis: { versions: ['1.0.0'] } }
+
+  t.beforeEach(() => {
+    sinon.spy(cp, 'spawn')
+    process.env.NR_LOADER = 'bogus-loader.mjs'
+  })
+
+  t.afterEach(() => {
+    cp.spawn.restore()
+    delete process.env.NR_LOADER
+  })
+
+  await t.test('should set the loader for a commonjs suite that opts in', (t, end) => {
+    const test = new Test(FORCE_ESM_MOCK_DIR, versions)
+    assert.equal(test.type, 'commonjs')
+    assert.equal(test.forceEsmLoader, true)
+
+    const testRun = test.run()
+    const { env } = cp.spawn.args[0][2]
+    assert.equal(env.NR_LOADER, `${process.cwd()}/bogus-loader.mjs`)
+    assert.equal(env.FORCE_ESM_LOADER, 'true')
+    testRun.continue()
+    testRun.once('completed', function () {
+      testRun.continue()
+      end()
+    })
+  })
+
+  await t.test('should not set the loader for a commonjs suite that does not opt in', (t, end) => {
+    const test = new Test(MOCK_TEST_DIR, pkgVersions)
+    assert.equal(test.forceEsmLoader, false)
+
+    const testRun = test.run()
+    const { env } = cp.spawn.args[0][2]
+    assert.notEqual(env.FORCE_ESM_LOADER, 'true')
+    assert.notEqual(env.NR_LOADER, `${process.cwd()}/bogus-loader.mjs`)
     testRun.continue()
     testRun.once('completed', function () {
       testRun.continue()

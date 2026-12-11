@@ -90,6 +90,13 @@ that are specific to our versioned test runner. The following is a
   //   - `prisma` needs `pg_prisma` (a dedicated postgres), not `pg`.
   "dockerServices": ["service-name"],
 
+  // `forceEsmLoader` makes the runner load the ESM loader (the file named by
+  // the `NR_LOADER` env var, `./esm-loader.mjs` when run via `npm run versioned`)
+  // even though the suite is not `"type": "module"`. Use it for a CommonJS
+  // suite that has to exercise ESM-only package versions. It has no effect when
+  // `NR_LOADER` is not set. Suites with `"type": "module"` always load it.
+  "forceEsmLoader": true,
+
   // `version` is ignored.
   "version": "0.0.0",
   

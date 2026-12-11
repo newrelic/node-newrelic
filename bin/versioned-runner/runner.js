@@ -78,7 +78,8 @@ async function runTests() {
       // TODO: Add tap arguments, such as color.
       process.send({ status: 'running' })
       let args = [testFile]
-      if (process.env.PKG_TYPE === 'module' && process.env.NR_LOADER) {
+      const useLoader = process.env.PKG_TYPE === 'module' || process.env.FORCE_ESM_LOADER === 'true'
+      if (useLoader && process.env.NR_LOADER) {
         const loaderPath = path.resolve(process.env.NR_LOADER)
         const loaderArg = '--experimental-loader'
         args = [loaderArg, loaderPath, testFile]

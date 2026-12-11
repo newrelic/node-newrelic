@@ -11,9 +11,7 @@
         "node": ">=22.0"
       },
       "dependencies": {
-        "aws-sdk": {
-          "versions": "2.2.48"
-        }
+        "aws-sdk": "2.2.48"
       },
       "files": [
         "instrumentation-unsupported.test.js"
