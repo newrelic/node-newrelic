@@ -5,12 +5,10 @@
 
 'use strict'
 const federatedData = require('./federated-data-definitions')
-const { getTestDir, loadModule, unloadModules, requireApolloServer } = require('../../lib/apollo/test-tools')
+const { loadModule, unloadModules, requireApolloServer } = require('../../lib/apollo/test-tools')
 const helper = require('../../lib/agent_helper')
 
-const testDir = getTestDir(__dirname)
-
-async function setupFederatedGateway({ instrumentSubGraphs, agentConfig, ctx }) {
+async function setupFederatedGateway({ instrumentSubGraphs, agentConfig, ctx, testDir }) {
   // load default instrumentation. express being critical
   const agent = helper.instrumentMockedAgent(agentConfig)
   const nrApi = helper.getAgentApi()
@@ -33,19 +31,22 @@ async function setupFederatedGateway({ instrumentSubGraphs, agentConfig, ctx }) 
     ApolloServer,
     gql,
     startStandaloneServer,
-    plugins: subGraphPlugins
+    plugins: subGraphPlugins,
+    testDir
   })
   const bookService = await loadBooks({
     ApolloServer,
     gql,
     startStandaloneServer,
-    plugins: subGraphPlugins
+    plugins: subGraphPlugins,
+    testDir
   })
   const magazineService = await loadMagazines({
     ApolloServer,
     gql,
     startStandaloneServer,
-    plugins: subGraphPlugins
+    plugins: subGraphPlugins,
+    testDir
   })
 
   const services = [
@@ -59,10 +60,12 @@ async function setupFederatedGateway({ instrumentSubGraphs, agentConfig, ctx }) 
     gql,
     startStandaloneServer,
     services,
+    testDir
   })
   ctx.nr = {
     agent,
     apolloVersion,
+    testDir,
     gatewayService,
     libraryService,
     magazineService,
@@ -71,7 +74,7 @@ async function setupFederatedGateway({ instrumentSubGraphs, agentConfig, ctx }) 
 }
 
 async function teardownGateway({ ctx }) {
-  const { agent, gatewayService, libraryService, magazineService, bookService } = ctx.nr
+  const { agent, gatewayService, libraryService, magazineService, bookService, testDir } = ctx.nr
   await Promise.all([
     gatewayService.server.stop(),
     magazineService.server.stop(),
@@ -82,7 +85,7 @@ async function teardownGateway({ ctx }) {
   unloadModules(testDir)
 }
 
-async function loadGateway({ ApolloServer, startStandaloneServer, services, plugins }) {
+async function loadGateway({ ApolloServer, startStandaloneServer, services, plugins, testDir }) {
   const name = 'Gateway'
 
   const { ApolloGateway, IntrospectAndCompose } = loadModule('@apollo/gateway', testDir)
@@ -105,22 +108,22 @@ async function loadGateway({ ApolloServer, startStandaloneServer, services, plug
   return { name, url, server, gateway }
 }
 
-async function loadLibraries({ ApolloServer, gql, startStandaloneServer, plugins }) {
+async function loadLibraries({ ApolloServer, gql, startStandaloneServer, plugins, testDir }) {
   const config = federatedData.getLibraryConfiguration(gql)
-  return await loadServer({ ApolloServer, startStandaloneServer, config, plugins })
+  return await loadServer({ ApolloServer, startStandaloneServer, config, plugins, testDir })
 }
 
-async function loadBooks({ ApolloServer, gql, startStandaloneServer, plugins }) {
+async function loadBooks({ ApolloServer, gql, startStandaloneServer, plugins, testDir }) {
   const config = federatedData.getBookConfiguration(gql)
-  return await loadServer({ ApolloServer, startStandaloneServer, config, plugins })
+  return await loadServer({ ApolloServer, startStandaloneServer, config, plugins, testDir })
 }
 
-async function loadMagazines({ ApolloServer, gql, startStandaloneServer, plugins }) {
+async function loadMagazines({ ApolloServer, gql, startStandaloneServer, plugins, testDir }) {
   const config = federatedData.getMagazineConfiguration(gql)
-  return await loadServer({ ApolloServer, startStandaloneServer, config, plugins })
+  return await loadServer({ ApolloServer, startStandaloneServer, config, plugins, testDir })
 }
 
-async function loadServer({ ApolloServer, config, plugins, startStandaloneServer }) {
+async function loadServer({ ApolloServer, config, plugins, startStandaloneServer, testDir }) {
   const { buildSubgraphSchema } = loadModule('@apollo/subgraph', testDir)
 
   const { name, typeDefs, resolvers } = config
