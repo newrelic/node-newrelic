@@ -58,11 +58,7 @@ test('test that connection class reconnects', async (t) => {
   const sslOpts = await setupSsl()
   const { port, server } = await setupServer(t, sslOpts, recordSpan)
 
-  // Currently test-only configuration
-  const origEnv = process.env.NEWRELIC_GRPCCONNECTION_CA
-  process.env.NEWRELIC_GRPCCONNECTION_CA = cert.certificate
   t.after(() => {
-    process.env.NEWRELIC_GRPCCONNECTION_CA = origEnv
     server.tryShutdown(() => {})
   })
 
@@ -76,9 +72,9 @@ test('test that connection class reconnects', async (t) => {
       }
     }
 
-    // very short backoff to trigger the reconnect in 1 second
-    const backoffs = { initialSeconds: 0, seconds: 1 }
-    const connection = new GrpcConnection(traceObserverConfig, metrics, backoffs)
+    const connection = new GrpcConnection(traceObserverConfig, metrics, {
+      rootCerts: [cert.certificate]
+    })
 
     let countDisconnects = 0
 
@@ -142,11 +138,7 @@ test('Should reconnect even when data sent back', async (t) => {
   const sslOpts = await setupSsl()
   const { port, server } = await setupServer(t, sslOpts, recordSpan)
 
-  // Currently test-only configuration
-  const origEnv = process.env.NEWRELIC_GRPCCONNECTION_CA
-  process.env.NEWRELIC_GRPCCONNECTION_CA = cert.certificate
   t.after(() => {
-    process.env.NEWRELIC_GRPCCONNECTION_CA = origEnv
     server.tryShutdown(() => {})
   })
 
@@ -160,9 +152,9 @@ test('Should reconnect even when data sent back', async (t) => {
       }
     }
 
-    // very short backoff to trigger the reconnect in 1 second
-    const backoffs = { initialSeconds: 0, seconds: 1 }
-    const connection = new GrpcConnection(traceObserverConfig, metrics, backoffs)
+    const connection = new GrpcConnection(traceObserverConfig, metrics, {
+      rootCerts: [cert.certificate]
+    })
 
     let countDisconnects = 0
 
