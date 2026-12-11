@@ -6,6 +6,7 @@
 'use strict'
 /* eslint-disable no-console */
 
+const fs = require('node:fs/promises')
 const path = require('path')
 const cp = require('child_process')
 // +) Exit codes greater than zero mean the test failed.
@@ -46,6 +47,11 @@ async function installPackages() {
   return new Promise((resolve, reject) => {
     process.once('message', async function handler() {
       process.send({ status: 'installing' })
+
+      if (process.env.CLEAN_INSTALL === 'true') {
+        await fs.rm(path.resolve('node_modules'), { recursive: true, force: true })
+      }
+
       if (packages.length === 0) {
         resolve()
       }
@@ -78,7 +84,8 @@ async function runTests() {
       // TODO: Add tap arguments, such as color.
       process.send({ status: 'running' })
       let args = [testFile]
-      if (process.env.PKG_TYPE === 'module' && process.env.NR_LOADER) {
+      const useLoader = process.env.PKG_TYPE === 'module' || process.env.FORCE_ESM_LOADER === 'true'
+      if (useLoader && process.env.NR_LOADER) {
         const loaderPath = path.resolve(process.env.NR_LOADER)
         const loaderArg = '--experimental-loader'
         args = [loaderArg, loaderPath, testFile]
