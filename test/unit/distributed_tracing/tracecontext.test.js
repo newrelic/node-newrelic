@@ -113,6 +113,27 @@ test('TraceContext', async function (t) {
       })
     })
 
+    await t.test('createTraceparent with a span context uses ids from it but flags from the transaction', (ctx) => {
+      const { transaction, traceContext } = ctx.nr
+      const spanContext = { traceId: 'a'.repeat(32), spanId: 'b'.repeat(16) }
+
+      // The span context's own flags must never win, whichever way they disagree.
+      for (const { sampled, spanFlags, expected } of [
+        { sampled: true, spanFlags: 0, expected: '01' },
+        { sampled: false, spanFlags: 1, expected: '00' },
+        { sampled: false, spanFlags: undefined, expected: '00' },
+        { sampled: true, spanFlags: undefined, expected: '01' }
+      ]) {
+        transaction.sampled = sampled
+        const header = traceContext.createTraceparent({ ...spanContext, traceFlags: spanFlags })
+        assert.equal(
+          header,
+          `00-${spanContext.traceId}-${spanContext.spanId}-${expected}`,
+          `sampled: ${sampled}, span flags: ${spanFlags}`
+        )
+      }
+    })
+
     await t.test('should accept traceparent when tracestate empty string', (ctx, end) => {
       const { agent } = ctx.nr
       agent.config.distributed_tracing.enabled = true

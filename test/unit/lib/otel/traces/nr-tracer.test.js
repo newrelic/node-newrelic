@@ -67,6 +67,22 @@ describe('startSpan', () => {
     assert.equal(child.parentSpanId, parent.spanContext().spanId)
   })
 
+  test('exposes the parent span context, including its trace flags', () => {
+    const { tracer } = makeTracer()
+    const parentSpanContext = {
+      traceId: 'a'.repeat(32),
+      spanId: 'b'.repeat(16),
+      traceFlags: 0,
+      isRemote: true
+    }
+    const parentCtx = trace.setSpanContext(ROOT_CONTEXT, parentSpanContext)
+    const child = tracer.startSpan('child', {}, parentCtx)
+    assert.deepEqual(child.parentSpanContext, parentSpanContext)
+    assert.equal(child.parentSpanContext.traceFlags, 0)
+    // The span's own context is still created as sampled.
+    assert.equal(child.spanContext().traceFlags, 1)
+  })
+
   test('sets span kind from options', () => {
     const { tracer } = makeTracer()
     const span = tracer.startSpan('op', { kind: SpanKind.SERVER }, ROOT_CONTEXT)

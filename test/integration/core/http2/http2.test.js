@@ -893,6 +893,31 @@ test('http trace headers', async (t) => {
       }
     })
 
+    await t.test(`header type (${requestHeaders}): should add unsampled flag to traceparent when transaction is not sampled`, (t, end) => {
+      const { agent, http2, protocol, host, port, path } = t.nr
+      agent.config.trusted_account_key = 190
+      agent.config.account_id = 190
+      agent.config.primary_application_id = '389103'
+      const testHeaders = formatHeaders({ host: `${host}:${port}`, ':path': path, ':method': 'GET' }, requestHeaders)
+
+      helper.runInTransaction(agent, function (tx) {
+        // A priority marks the sampling decision as made.
+        tx.sampled = false
+        tx.priority = 0.5
+        makeRequest(
+          http2,
+          { protocol, host, port, testing: { overrideHeaders: testHeaders } },
+          (err, headers) => {
+            assert.ok(!err)
+            const [, traceId, , sampledFlag] = headers.traceparent.split('-')
+            assert.equal(traceId, tx.traceId)
+            assert.equal(sampledFlag, '00')
+            end()
+          }
+        )
+      })
+    })
+
     await t.test(`header type (${requestHeaders}): should add synthetics header when it exists on transaction`, (t, end) => {
       const { agent, http2, protocol, host, port, path } = t.nr
       agent.config.encoding_key = 'testEncodingKey'
