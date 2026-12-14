@@ -330,7 +330,7 @@ test('sending error events', async (t) => {
 })
 
 test('sending custom events', async (t) => {
-  const plan = tspl(t, { plan: 6 })
+  const plan = tspl(t, { plan: 7 })
   const { agent } = t.nr
 
   helper.runInTransaction(agent, (tx) => {
@@ -350,10 +350,12 @@ test('sending custom events', async (t) => {
       checkCompressedPayload(plan, encodedData, 'custom_event_data', function checkData(payload) {
         plan.ok(payload, 'should have a payload')
 
-        const [runId, eventData] = payload
+        const [runId, eventMetrics, eventData] = payload
 
         // runid should be null/undefined
         plan.equal(runId, undefined)
+
+        plan.equal(eventMetrics.events_seen, 1)
 
         const customEvent = eventData[0]
         const [intrinsicAttr, userAttr] = customEvent
