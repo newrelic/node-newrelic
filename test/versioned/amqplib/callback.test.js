@@ -22,6 +22,10 @@ const PROMISE_WAIT = 100
 const version = getPackageVersion({ pkgName: 'amqplib', baseDir: __dirname })
 
 test('amqplib callback instrumentation', async function (t) {
+  t.after(async function () {
+    await amqpUtils.deleteExchanges(require('amqplib'))
+  })
+
   t.beforeEach(async function (ctx) {
     const { promise, resolve, reject } = Promise.withResolvers()
     const agent = helper.instrumentMockedAgent({
@@ -208,11 +212,11 @@ test('amqplib callback instrumentation', async function (t) {
         assert.ok(!err, 'should not error asserting queue')
         queue = res.queue
 
-        channel.bindQueue(queue, exchange, 'consume-tx-key', null, function (err) {
+        channel.bindQueue(queue, exchange, amqpUtils.ROUTING_KEY, null, function (err) {
           assert.ok(!err, 'should not error binding queue')
 
           helper.runInTransaction(agent, function (tx) {
-            channel.publish(exchange, 'consume-tx-key', Buffer.from('hello'))
+            channel.publish(exchange, amqpUtils.ROUTING_KEY, Buffer.from('hello'))
             channel.get(queue, {}, function (err, msg) {
               assert.ok(!err, 'should not cause an error')
               assert.ok(msg, 'should receive a message')
@@ -227,7 +231,7 @@ test('amqplib callback instrumentation', async function (t) {
                 amqpUtils.verifyGet({
                   tx,
                   exchangeName: exchange,
-                  routingKey: 'consume-tx-key',
+                  routingKey: amqpUtils.ROUTING_KEY,
                   queue,
                   assertAttr: true
                 })
@@ -253,11 +257,11 @@ test('amqplib callback instrumentation', async function (t) {
         assert.ok(!err, 'should not error asserting queue')
         queue = res.queue
 
-        channel.bindQueue(queue, exchange, 'consume-tx-key', null, function (err) {
+        channel.bindQueue(queue, exchange, amqpUtils.ROUTING_KEY, null, function (err) {
           assert.ok(!err, 'should not error binding queue')
 
           helper.runInTransaction(agent, function (tx) {
-            channel.publish(exchange, 'consume-tx-key', Buffer.from('hello'))
+            channel.publish(exchange, amqpUtils.ROUTING_KEY, Buffer.from('hello'))
             channel.get(queue, {}, function (err, msg) {
               assert.ok(!err, 'should not cause an error')
               assert.ok(msg, 'should receive a message')
@@ -303,7 +307,7 @@ test('amqplib callback instrumentation', async function (t) {
         assert.ok(!err, 'should not error asserting queue')
         queue = res.queue
 
-        channel.bindQueue(queue, exchange, 'consume-tx-key', null, function (err) {
+        channel.bindQueue(queue, exchange, amqpUtils.ROUTING_KEY, null, function (err) {
           assert.ok(!err, 'should not error binding queue')
           // set up consume, this creates its own transaction
           channel.consume(queue, function (msg) {
@@ -328,7 +332,7 @@ test('amqplib callback instrumentation', async function (t) {
             amqpUtils.verifyTransaction(agent, tx, 'consume')
 
             const opts = { headers: { unit: 'test' } }
-            channel.publish(exchange, 'consume-tx-key', Buffer.from('hello'), opts)
+            channel.publish(exchange, amqpUtils.ROUTING_KEY, Buffer.from('hello'), opts)
           })
         })
       })
@@ -336,8 +340,8 @@ test('amqplib callback instrumentation', async function (t) {
 
     await promise
     assert.notStrictEqual(consumeTx, produceTx, 'should not be in original transaction')
-    amqpUtils.verifySubscribe(produceTx, exchange, 'consume-tx-key')
-    amqpUtils.verifyConsumeTransaction(consumeTx, exchange, queue, 'consume-tx-key')
+    amqpUtils.verifySubscribe(produceTx, exchange, amqpUtils.ROUTING_KEY)
+    amqpUtils.verifyConsumeTransaction(consumeTx, exchange, queue, amqpUtils.ROUTING_KEY)
     amqpUtils.verifyDistributedTrace(produceTx, consumeTx)
   })
 
@@ -347,7 +351,7 @@ test('amqplib callback instrumentation', async function (t) {
     let queue = null
 
     agent.once('transactionFinished', function (tx) {
-      amqpUtils.verifyConsumeTransaction(tx, exchange, queue, 'consume-tx-key')
+      amqpUtils.verifyConsumeTransaction(tx, exchange, queue, amqpUtils.ROUTING_KEY)
       end()
     })
 
@@ -358,7 +362,7 @@ test('amqplib callback instrumentation', async function (t) {
         assert.ok(!err, 'should not error asserting queue')
         queue = res.queue
 
-        channel.bindQueue(queue, exchange, 'consume-tx-key', null, function (err) {
+        channel.bindQueue(queue, exchange, amqpUtils.ROUTING_KEY, null, function (err) {
           assert.ok(!err, 'should not error binding queue')
 
           channel.consume(
@@ -375,7 +379,7 @@ test('amqplib callback instrumentation', async function (t) {
             function (err) {
               assert.ok(!err, 'should not error subscribing consumer')
 
-              channel.publish(amqpUtils.DIRECT_EXCHANGE, 'consume-tx-key', Buffer.from('hello'))
+              channel.publish(amqpUtils.DIRECT_EXCHANGE, amqpUtils.ROUTING_KEY, Buffer.from('hello'))
             }
           )
         })
@@ -404,7 +408,7 @@ test('amqplib callback instrumentation', async function (t) {
         assert.ok(!err, 'should not error asserting queue')
         queue = res.queue
 
-        channel.bindQueue(queue, exchange, 'consume-tx-key', null, function (err) {
+        channel.bindQueue(queue, exchange, amqpUtils.ROUTING_KEY, null, function (err) {
           assert.ok(!err, 'should not error binding queue')
 
           channel.consume(
@@ -418,7 +422,7 @@ test('amqplib callback instrumentation', async function (t) {
             function (err) {
               assert.ok(!err, 'should not error subscribing consumer')
 
-              channel.publish(amqpUtils.DIRECT_EXCHANGE, 'consume-tx-key', Buffer.from('hello'))
+              channel.publish(amqpUtils.DIRECT_EXCHANGE, amqpUtils.ROUTING_KEY, Buffer.from('hello'))
             }
           )
         })
@@ -432,7 +436,7 @@ test('amqplib callback instrumentation', async function (t) {
     let queue = null
 
     agent.once('transactionFinished', function (tx) {
-      amqpUtils.verifyConsumeTransaction(tx, exchange, queue, 'consume-tx-key')
+      amqpUtils.verifyConsumeTransaction(tx, exchange, queue, amqpUtils.ROUTING_KEY)
       // Assert the base segment's duration against the wall-clock time observed
       // since it started rather than a fixed PROMISE_WAIT floor, which is flaky
       // on loaded CI runners where the measured duration can fall just under it.
@@ -448,7 +452,7 @@ test('amqplib callback instrumentation', async function (t) {
         assert.ok(!err, 'should not error asserting queue')
         queue = res.queue
 
-        channel.bindQueue(queue, exchange, 'consume-tx-key', null, function (err) {
+        channel.bindQueue(queue, exchange, amqpUtils.ROUTING_KEY, null, function (err) {
           assert.ok(!err, 'should not error binding queue')
 
           channel.consume(
@@ -466,7 +470,7 @@ test('amqplib callback instrumentation', async function (t) {
             function (err) {
               assert.ok(!err, 'should not error subscribing consumer')
 
-              channel.publish(amqpUtils.DIRECT_EXCHANGE, 'consume-tx-key', Buffer.from('hello'))
+              channel.publish(amqpUtils.DIRECT_EXCHANGE, amqpUtils.ROUTING_KEY, Buffer.from('hello'))
             }
           )
         })
@@ -480,7 +484,7 @@ test('amqplib callback instrumentation', async function (t) {
     let queue = null
 
     agent.once('transactionFinished', function (tx) {
-      amqpUtils.verifyConsumeTransaction(tx, exchange, queue, 'consume-tx-key')
+      amqpUtils.verifyConsumeTransaction(tx, exchange, queue, amqpUtils.ROUTING_KEY)
       // See note above: assert against observed wall-clock, not a fixed floor.
       const actualTime = process.hrtime(tx.baseSegment.timer.hrstart)
       assertSegmentDuration({ segment: tx.baseSegment, actualTime })
@@ -494,7 +498,7 @@ test('amqplib callback instrumentation', async function (t) {
         assert.ok(!err, 'should not error asserting queue')
         queue = res.queue
 
-        channel.bindQueue(queue, exchange, 'consume-tx-key', null, function (err) {
+        channel.bindQueue(queue, exchange, amqpUtils.ROUTING_KEY, null, function (err) {
           assert.ok(!err, 'should not error binding queue')
 
           channel.consume(
@@ -523,7 +527,7 @@ test('amqplib callback instrumentation', async function (t) {
             function (err) {
               assert.ok(!err, 'should not error subscribing consumer')
 
-              channel.publish(amqpUtils.DIRECT_EXCHANGE, 'consume-tx-key', Buffer.from('hello'))
+              channel.publish(amqpUtils.DIRECT_EXCHANGE, amqpUtils.ROUTING_KEY, Buffer.from('hello'))
             }
           )
         })

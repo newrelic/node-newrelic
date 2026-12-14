@@ -363,3 +363,21 @@ test('Should return raw dependency version when does not directly match any retr
   const test4 = matrix.next()
   assert.equal(test4.packages.redis, 'random')
 })
+
+test('TestMatrix tags tasks from entries that set cleanInstall', function () {
+  const matrix = new TestMatrix(
+    [
+      { cleanInstall: true, dependencies: { dep: '*' }, files: ['a.test.js'] },
+      { dependencies: { dep: '*' }, files: ['b.test.js'] }
+    ],
+    { dep: { versions: ['1.0.0'], latest: '1.0.0' } }
+  )
+
+  assert.deepEqual(matrix.peek(), {
+    packages: { dep: '1.0.0' },
+    test: 'a.test.js',
+    cleanInstall: true
+  })
+  matrix.next()
+  assert.deepEqual(matrix.next(), { packages: { dep: '1.0.0' }, test: 'b.test.js' })
+})

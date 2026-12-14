@@ -325,9 +325,6 @@
     }
   },
   "ignore_server_configuration": true,
-  "code_level_metrics": {
-    "enabled": false
-  },
   "url_obfuscation": {
     "enabled": true,
     "regex": {

@@ -158,7 +158,9 @@ function randomStream(chunkTemplate) {
 
 function getShortenedPrompt(reqBody) {
   const prompt =
-    reqBody.prompt || reqBody.input || reqBody.messages.map((m) => m.content).join('\n')
+    reqBody.prompt ||
+    reqBody.input ||
+    reqBody.messages.map((m) => m.content?.[0]?.text ?? m.content).join('\n')
 
   if (Array.isArray(prompt)) {
     return prompt[0]

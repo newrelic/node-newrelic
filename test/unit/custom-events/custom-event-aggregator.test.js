@@ -49,11 +49,15 @@ test('Custom Event Aggregator', async (t) => {
     eventAggregator.add(rawEvent)
 
     const payload = eventAggregator._toPayloadSync()
-    assert.equal(payload.length, 2)
+    assert.equal(payload.length, 3)
 
-    const [runId, eventData] = payload
+    const [runId, eventMetrics, eventData] = payload
 
     assert.equal(runId, RUN_ID)
+    assert.deepStrictEqual(eventMetrics, {
+      reservoir_size: LIMIT,
+      events_seen: 1
+    })
     assert.deepStrictEqual(eventData, [rawEvent])
   })
 

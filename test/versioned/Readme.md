@@ -90,6 +90,13 @@ that are specific to our versioned test runner. The following is a
   //   - `prisma` needs `pg_prisma` (a dedicated postgres), not `pg`.
   "dockerServices": ["service-name"],
 
+  // `forceEsmLoader` makes the runner load the ESM loader (the file named by
+  // the `NR_LOADER` env var, `./esm-loader.mjs` when run via `npm run versioned`)
+  // even though the suite is not `"type": "module"`. Use it for a CommonJS
+  // suite that has to exercise ESM-only package versions. It has no effect when
+  // `NR_LOADER` is not set. Suites with `"type": "module"` always load it.
+  "forceEsmLoader": true,
+
   // `version` is ignored.
   "version": "0.0.0",
   
@@ -111,6 +118,14 @@ that are specific to our versioned test runner. The following is a
         "node": ">=22"
       },
       
+      // `cleanInstall` makes the runner delete the suite's `node_modules` before
+      // it installs each new set of packages for this block. Use it when
+      // versions in the block cannot be installed over one another, e.g.
+      // `npm install` fails with `ERESOLVE` because the previous set's peer
+      // dependencies (such as `graphql` 16 versus 17) are still on disk. It is
+      // slower than the default incremental install, so leave it off otherwise.
+      "cleanInstall": true,
+
       // `dependencies` lists dependencies that a needed in order to execute
       // the test block. In most cases, only the module under test will be
       // present.

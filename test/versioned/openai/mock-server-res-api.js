@@ -119,7 +119,8 @@ function finiteStream() {
 }
 
 function getShortenedPrompt(reqBody) {
-  const prompt = reqBody.input?.[0]?.content || reqBody.input?.badContent || reqBody.input
+  const content = reqBody.input?.[0]?.content
+  const prompt = content?.[0]?.text || content || reqBody.input?.badContent || reqBody.input
 
   return prompt.split('\n')[0]
 }

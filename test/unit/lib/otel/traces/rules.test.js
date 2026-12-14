@@ -100,6 +100,45 @@ test('fallback internal rule is met', () => {
   assert.equal(rule.name, 'Fallback')
 })
 
+test('gen ai client span matches OtelGenAiClient rule', () => {
+  const engine = new RulesEngine()
+  const span = tracer.startSpan('chat gpt-5.6-luna', { kind: SpanKind.CLIENT }, ROOT_CONTEXT)
+  span.setAttribute('gen_ai.operation.name', 'chat')
+  span.setAttribute('gen_ai.request.model', 'gpt-5.6-luna')
+  span.setAttribute('server.address', 'api.openai.com')
+  span.end()
+
+  const rule = engine.test(span)
+  assert.notEqual(rule, undefined)
+  assert.equal(rule.name, 'OtelGenAiClient')
+  assert.equal(rule.type, 'passthrough')
+})
+
+test('gen ai client span with http attributes matches OtelGenAiClient before the http client rules', () => {
+  const engine = new RulesEngine()
+  const span = tracer.startSpan('chat gpt-5.6-luna', { kind: SpanKind.CLIENT }, ROOT_CONTEXT)
+  span.setAttribute('gen_ai.operation.name', 'chat')
+  span.setAttribute('http.request.method', 'POST')
+  span.setAttribute('server.address', 'api.openai.com')
+  span.setAttribute('url.full', 'https://api.openai.com/v1/chat/completions')
+  span.end()
+
+  const rule = engine.test(span)
+  assert.notEqual(rule, undefined)
+  assert.equal(rule.name, 'OtelGenAiClient')
+})
+
+test('gen ai internal span matches fallback internal rule', () => {
+  const engine = new RulesEngine()
+  const span = tracer.startSpan('execute_tool get_weather', { kind: SpanKind.INTERNAL }, ROOT_CONTEXT)
+  span.setAttribute('gen_ai.operation.name', 'execute_tool')
+  span.end()
+
+  const rule = engine.test(span)
+  assert.notEqual(rule, undefined)
+  assert.equal(rule.name, 'Fallback')
+})
+
 test('scope_name rule is met', () => {
   const engine = new RulesEngine()
   const span = tracer.startSpan('test-span', { kind: SpanKind.CLIENT }, ROOT_CONTEXT)

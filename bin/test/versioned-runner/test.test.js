@@ -19,6 +19,8 @@ const pkgVersions = {
 }
 
 const ESM_MOCK_DIR = path.resolve(__dirname, 'mock-esm-tests')
+const CLEAN_MOCK_DIR = path.resolve(__dirname, 'mock-clean-install-tests')
+const FORCE_ESM_MOCK_DIR = path.resolve(__dirname, 'mock-force-esm-tests')
 
 test('Test construction', function (t) {
   let test = null
@@ -83,6 +85,85 @@ test('ESM Tests', async (t) => {
       testRun.continue()
       end()
     })
+  })
+})
+
+test('forceEsmLoader', async (t) => {
+  const cp = require('child_process')
+  const versions = { redis: { versions: ['1.0.0'] } }
+
+  t.beforeEach(() => {
+    sinon.spy(cp, 'spawn')
+    process.env.NR_LOADER = 'bogus-loader.mjs'
+  })
+
+  t.afterEach(() => {
+    cp.spawn.restore()
+    delete process.env.NR_LOADER
+  })
+
+  await t.test('should set the loader for a commonjs suite that opts in', (t, end) => {
+    const test = new Test(FORCE_ESM_MOCK_DIR, versions)
+    assert.equal(test.type, 'commonjs')
+    assert.equal(test.forceEsmLoader, true)
+
+    const testRun = test.run()
+    const { env } = cp.spawn.args[0][2]
+    assert.equal(env.NR_LOADER, `${process.cwd()}/bogus-loader.mjs`)
+    assert.equal(env.FORCE_ESM_LOADER, 'true')
+    testRun.continue()
+    testRun.once('completed', function () {
+      testRun.continue()
+      end()
+    })
+  })
+
+  await t.test('should not set the loader for a commonjs suite that does not opt in', (t, end) => {
+    const test = new Test(MOCK_TEST_DIR, pkgVersions)
+    assert.equal(test.forceEsmLoader, false)
+
+    const testRun = test.run()
+    const { env } = cp.spawn.args[0][2]
+    assert.notEqual(env.FORCE_ESM_LOADER, 'true')
+    assert.notEqual(env.NR_LOADER, `${process.cwd()}/bogus-loader.mjs`)
+    testRun.continue()
+    testRun.once('completed', function () {
+      testRun.continue()
+      end()
+    })
+  })
+})
+
+test('cleanInstall', async (t) => {
+  const cp = require('child_process')
+  const versions = { redis: { versions: ['1.0.0', '2.0.1'], latest: '2.0.1' } }
+
+  t.beforeEach(() => {
+    sinon.spy(cp, 'spawn')
+  })
+
+  t.afterEach(() => {
+    cp.spawn.restore()
+  })
+
+  await t.test('should request a clean install whenever the package set changes', () => {
+    const test = new Test(CLEAN_MOCK_DIR, versions)
+    const runs = [test.run(), test.run()]
+    const flags = cp.spawn.args.map((args) => args[2].env.CLEAN_INSTALL)
+
+    assert.deepEqual(flags, ['true', 'true'])
+    for (const run of runs) {
+      run._child.kill()
+    }
+  })
+
+  await t.test('should not request a clean install unless the block opts in', () => {
+    const test = new Test(MOCK_TEST_DIR, pkgVersions)
+    const run = test.run()
+    const { env } = cp.spawn.args[0][2]
+
+    assert.notEqual(env.CLEAN_INSTALL, 'true')
+    run._child.kill()
   })
 })
 

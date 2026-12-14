@@ -3,6 +3,7 @@
   "targets": [
     {"name":"@apollo/server","minAgentVersion":"14.0.0"}
   ],
+  "forceEsmLoader": true,
   "version": "0.0.0",
   "private": true,
   "engines": {
@@ -10,11 +11,12 @@
   },
   "tests": [
     {
+      "cleanInstall": true,
       "engines": {
         "node": ">=22"
       },
       "dependencies": {
-        "@apollo/server": ">=4.0.0",
+        "@apollo/server": ">=4.0.0", 
         "graphql-tag": "latest"
       },
       "files": [

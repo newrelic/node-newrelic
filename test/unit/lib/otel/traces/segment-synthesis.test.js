@@ -19,6 +19,7 @@ const {
   createConsumerSpan,
   createDbSpan,
   createDbClientSpan,
+  createGenAiClientSpan,
   createSpan,
   createHttpClientSpan,
   createHttpServerSpan,
@@ -319,6 +320,28 @@ test('should create internal custom segment', (t, end) => {
     assert.equal(segment.name, 'doer-of-stuff')
     assert.equal(segment.parentId, tx.trace.root.id)
     tx.end()
+    end()
+  })
+})
+
+test('should create segment named from the span for a gen ai client span', (t, end) => {
+  const { agent, synthesizer, tracer } = t.nr
+  helper.runInTransaction(agent, (tx) => {
+    const span = createGenAiClientSpan({ tracer })
+    const { segment, transaction, rule } = synthesizer.synthesize(span)
+    assert.equal(rule.name, 'OtelGenAiClient')
+    assert.equal(tx.id, transaction.id)
+    assert.equal(segment.id, span.spanContext().spanId)
+    assert.equal(segment.name, 'chat gpt-5.6-luna')
+    assert.equal(segment.parentId, tx.trace.root.id)
+    assert.equal(rule.type, 'passthrough')
+    assert.equal(segment.spanKind, 'client', 'should keep the OTel span kind')
+    segment.touch()
+    tx.end()
+
+    assert.ok(tx.metrics.getMetric('chat gpt-5.6-luna'), 'should record a generic metric named from the span')
+    const externalMetrics = Object.keys(tx.metrics.unscoped).filter((name) => name.startsWith('External/'))
+    assert.deepEqual(externalMetrics, [], 'should not record external metrics')
     end()
   })
 })

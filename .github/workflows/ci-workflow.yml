@@ -38,6 +38,7 @@ jobs:
               - 'api.js'
               - 'esm-loader.mjs'
               - 'index.js'
+              - 'bootstrap.js'
               - 'stub_api.js'
               - 'lib/**/*.{js,json,mjs,cjs}'
               - 'test/**/*.{js,json,mjs,cjs}'

@@ -1,0 +1,13 @@
+{
+  "name": "OtelGenAiClient",
+  "type": "passthrough",
+  "matcher": {
+    "required_span_kinds": [
+      "client"
+    ],
+    "required_attribute_keys": [
+      "gen_ai.operation.name"
+    ]
+  },
+  "attributes": []
+}

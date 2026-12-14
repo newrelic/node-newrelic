@@ -23,9 +23,7 @@
       },
       "files": [
         "koa.test.js",
-        "code-level-metrics.test.js",
-        "scoped-koa-router.test.js",
-        "scoped-koa-router-clm.test.js"
+        "scoped-koa-router.test.js"
       ]
     }
   ],

@@ -192,6 +192,10 @@ function TestMatrix(tests, pkgVersions, globalSamples) {
         packages: []
       }
 
+      if (test.cleanInstall === true) {
+        task.cleanInstall = true
+      }
+
       if (test.dependencies) {
         for (const pkg of Object.keys(test.dependencies)) {
           task.packages.push(
@@ -275,7 +279,8 @@ TestMatrix.prototype.peek = function peek() {
       if (tests.next < tests.files.length) {
         return {
           packages,
-          test: tests.files[tests.next]
+          test: tests.files[tests.next],
+          ...(task.cleanInstall && { cleanInstall: true })
         }
       }
 
@@ -313,7 +318,8 @@ TestMatrix.prototype.next = function next() {
       if (tests.next < tests.files.length) {
         return {
           packages: this._packages,
-          test: tests.files[tests.next++] // Yes, post-increment!
+          test: tests.files[tests.next++], // Yes, post-increment!
+          ...(task.cleanInstall && { cleanInstall: true })
         }
       }
 

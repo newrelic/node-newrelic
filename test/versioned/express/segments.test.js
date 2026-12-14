@@ -9,7 +9,7 @@ const test = require('node:test')
 const { makeRequest, setup, teardown } = require('./utils')
 const NAMES = require('../../../lib/metrics/names')
 const { findSegment } = require('../../lib/metrics_helper')
-const { assertMetrics, assertSegments, assertCLMAttrs, assertSpanKind } = require('../../lib/custom-assertions')
+const { assertMetrics, assertSegments, assertSpanKind } = require('../../lib/custom-assertions')
 
 const assertSegmentsOptions = {
   exact: true,
@@ -998,59 +998,6 @@ test('array of routes, regex routes on app.use', function (t, end) {
     end()
   })
 })
-
-const codeLevelMetrics = [true, false]
-for (const enabled of codeLevelMetrics) {
-  test(`Code Level Metrics ${enabled}`, function (t, end) {
-    const { app, agent } = t.nr
-    agent.config.code_level_metrics.enabled = enabled
-
-    function mw1(req, res, next) {
-      next()
-    }
-
-    function mw2(req, res, next) {
-      next()
-    }
-
-    app.get('/chained', mw1, mw2, function (req, res) {
-      res.end()
-    })
-
-    runTest(t, '/chained', function (root, transaction) {
-      const routeSegment = findSegment(
-        transaction.trace,
-        transaction.trace.root,
-        'Expressjs/Route Path: /chained'
-      )
-      const [mw1Segment, mw2Segment, handlerSegment] = transaction.trace.getChildren(
-        routeSegment.id
-      )
-      const defaultPath = 'test/versioned/express/segments.test.js'
-      assertCLMAttrs({
-        segments: [
-          {
-            segment: mw1Segment,
-            name: 'mw1',
-            filepath: defaultPath
-          },
-          {
-            segment: mw2Segment,
-            name: 'mw2',
-            filepath: defaultPath
-          },
-          {
-            segment: handlerSegment,
-            name: '(anonymous)',
-            filepath: defaultPath
-          }
-        ],
-        enabled
-      })
-      end()
-    })
-  })
-}
 
 function runTest(t, options, callback) {
   const { agent, port } = t.nr

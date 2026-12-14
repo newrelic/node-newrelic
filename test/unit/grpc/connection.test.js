@@ -220,7 +220,9 @@ test('grpc stream event handling', async (t) => {
     const fakeStream = new FakeStreamer()
 
     const expectedDelayMs = 5
-    const connection = new GrpcConnection(fakeTraceObserverConfig, metrics, expectedDelayMs)
+    const connection = new GrpcConnection(fakeTraceObserverConfig, metrics, {
+      reconnectDelayMs: expectedDelayMs
+    })
 
     connection._reconnect = (delay) => {
       assert.equal(delay, expectedDelayMs)
@@ -386,4 +388,35 @@ test('_createClient', async (t) => {
       assert.notEqual(enabledMetric.callCount, null)
     }
   )
+})
+
+test('_generateCredentials', async (t) => {
+  await t.test('should use default trust store when no root certificates are configured', () => {
+    const connection = new GrpcConnection(fakeTraceObserverConfig)
+    const createSsl = sinon.stub().returns('creds')
+    const result = connection._generateCredentials({ credentials: { createSsl } })
+
+    assert.equal(result, 'creds')
+    assert.equal(createSsl.callCount, 1)
+    assert.equal(createSsl.args[0][0], null)
+  })
+
+  await t.test('should use default trust store when root certificates list is empty', () => {
+    const connection = new GrpcConnection(fakeTraceObserverConfig, undefined, { rootCerts: [] })
+    const createSsl = sinon.stub()
+    connection._generateCredentials({ credentials: { createSsl } })
+
+    assert.equal(createSsl.args[0][0], null)
+  })
+
+  await t.test('should use only the configured root certificates', () => {
+    const rootCerts = ['cert-one', 'cert-two']
+    const connection = new GrpcConnection(fakeTraceObserverConfig, undefined, { rootCerts })
+    const createSsl = sinon.stub()
+    connection._generateCredentials({ credentials: { createSsl } })
+
+    const certBuffer = createSsl.args[0][0]
+    assert.ok(Buffer.isBuffer(certBuffer))
+    assert.equal(certBuffer.toString('utf-8'), 'cert-one\ncert-two')
+  })
 })

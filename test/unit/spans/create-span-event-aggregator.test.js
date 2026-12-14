@@ -63,6 +63,21 @@ test('should return streaming when trace observer configured', async () => {
   assert.ok(isStreamingAggregator)
 })
 
+test('should pass configured certificates to the gRPC connection', async () => {
+  const certificates = ['cert-one', 'cert-two']
+  const config = Config.initialize({
+    certificates,
+    infinite_tracing: {
+      trace_observer: {
+        host: VALID_HOST
+      }
+    }
+  })
+
+  const aggregator = createSpanEventAggregator(config, agent)
+  assert.deepStrictEqual(aggregator.stream.connection._rootCerts, certificates)
+})
+
 test('should create batching streamer when batching is enabled', async () => {
   metricsStub.getOrCreateMetric.resetHistory()
   const config = Config.initialize({

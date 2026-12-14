@@ -103,7 +103,7 @@ test('should serialize Error object cause', (t) => {
     t.assert.equal(parsed.length, 1)
     t.assert.equal(parsed[0].message, 'cause error')
     t.assert.ok(parsed[0].stack)
-    t.assert.deepEqual(parsed[0].cause, [])
+    t.assert.deepEqual(parsed[0].cause, undefined)
   })
 })
 
@@ -132,7 +132,7 @@ test('should serialize nested/chained error causes', (t) => {
     t.assert.equal(parsed[0].cause.length, 1)
     t.assert.equal(parsed[0].cause[0].message, 'root cause')
     t.assert.ok(parsed[0].cause[0].stack)
-    t.assert.deepEqual(parsed[0].cause[0].cause, [])
+    t.assert.deepEqual(parsed[0].cause[0].cause, undefined)
   })
 })
 
@@ -186,7 +186,10 @@ test('should handle cause object with only stack (no message)', (t) => {
 
     t.assert.equal(typeof params.agentAttributes['error.cause'], 'string')
     const parsed = JSON.parse(params.agentAttributes['error.cause'])
-    t.assert.deepEqual(parsed, [{ message: 'cause does not look like an Error instance' }])
+    t.assert.deepEqual(parsed, [{
+      message: 'cause does not look like an Error instance',
+      stack: ['has stack but no message']
+    }])
   })
 })
 
@@ -374,6 +377,137 @@ test('should handle three-level deep error chain', (t) => {
     // Check level 3
     t.assert.equal(parsed[0].cause[0].cause[0].message, 'level 3')
     t.assert.ok(parsed[0].cause[0].cause[0].stack)
-    t.assert.deepEqual(parsed[0].cause[0].cause[0].cause, [])
+    t.assert.deepEqual(parsed[0].cause[0].cause[0].cause, undefined)
+  })
+})
+
+test('should redact causes when error stripping is enabled', (t) => {
+  t.plan(3)
+  const { agent } = t.nr
+  agent.config.strip_exception_messages.enabled = true
+
+  helper.runInTransaction(agent, (tx) => {
+    const grandchild = Error('omit me grandchild')
+    const child = Error('omit me child')
+    const root = Error('omit me root')
+
+    child.cause = grandchild
+    root.cause = child
+
+    const exception = new Exception({ error: root })
+    const errorTrace = createError(tx, exception, agent.config)
+    const params = errorTrace[4]
+    const causes = JSON.parse(params.agentAttributes['error.cause'])
+
+    t.assert.equal(params.stack_trace[0], 'Error: <redacted>', 'root cause is omitted')
+    t.assert.equal(causes[0].message, '<redacted>', 'child cause is omitted')
+    t.assert.equal(causes[0].cause[0].message, '<redacted>', 'grandchild cause is omitted')
+  })
+})
+
+test('should redact causes when HSM is enabled', (t) => {
+  t.plan(3)
+  const { agent } = t.nr
+  agent.config.high_security = true
+
+  helper.runInTransaction(agent, (tx) => {
+    const grandchild = Error('omit me grandchild')
+    const child = Error('omit me child')
+    const root = Error('omit me root')
+
+    child.cause = grandchild
+    root.cause = child
+
+    const exception = new Exception({ error: root })
+    const errorTrace = createError(tx, exception, agent.config)
+    const params = errorTrace[4]
+    const causes = JSON.parse(params.agentAttributes['error.cause'])
+
+    t.assert.equal(params.stack_trace[0], 'Error: <redacted>', 'root cause is omitted')
+    t.assert.equal(causes[0].message, '<redacted>', 'child cause is omitted')
+    t.assert.equal(causes[0].cause[0].message, '<redacted>', 'grandchild cause is omitted')
+  })
+})
+
+function causesFor(agent, tx, cause) {
+  const error = Error('top')
+  error.cause = cause
+  const errorTrace = createError(tx, new Exception({ error }), agent.config)
+  return JSON.parse(errorTrace[4].agentAttributes['error.cause'])
+}
+
+for (const setting of ['high_security', 'strip_exception_messages']) {
+  const enable = (agent) => {
+    if (setting === 'high_security') agent.config.high_security = true
+    else agent.config.strip_exception_messages.enabled = true
+  }
+
+  test(`should redact string causes when ${setting} is enabled`, (t) => {
+    const { agent } = t.nr
+    enable(agent)
+    helper.runInTransaction(agent, (tx) => {
+      const causes = causesFor(agent, tx, 'db password=hunter2')
+      t.assert.equal(causes[0].message, '<redacted>')
+      t.assert.ok(!JSON.stringify(causes).includes('hunter2'))
+    })
+  })
+
+  test(`should redact non-Error causes with a message when ${setting} is enabled`, (t) => {
+    const { agent } = t.nr
+    enable(agent)
+    helper.runInTransaction(agent, (tx) => {
+      const causes = causesFor(agent, tx, { message: 'secret' })
+      t.assert.equal(causes[0].message, '<redacted>')
+    })
+  })
+
+  test(`should redact empty-message Error causes when ${setting} is enabled`, (t) => {
+    const { agent } = t.nr
+    enable(agent)
+    helper.runInTransaction(agent, (tx) => {
+      const causes = causesFor(agent, tx, new Error(''))
+      t.assert.equal(causes[0].message, '<redacted>')
+    })
+  })
+
+  test(`should redact stacks of non-Error causes when ${setting} is enabled`, (t) => {
+    const { agent } = t.nr
+    enable(agent)
+    helper.runInTransaction(agent, (tx) => {
+      const causes = causesFor(agent, tx, { stack: 'secret\n at x' })
+      t.assert.deepEqual(causes[0].stack, ['Error: <redacted>', ' at x'])
+    })
+  })
+}
+
+test('should not use transaction state for non-Error causes', (t) => {
+  const { agent } = t.nr
+  helper.runInTransaction(agent, (tx) => {
+    tx.nameState.setName('Expressjs', 'GET', '/', 'foo')
+    tx.statusCode = 500
+    const causes = causesFor(agent, tx, { foo: 'bar' })
+    t.assert.equal(causes[0].message, 'cause does not look like an Error instance')
+  })
+})
+
+test('should keep message of empty-message Error causes when not redacting', (t) => {
+  const { agent } = t.nr
+  helper.runInTransaction(agent, (tx) => {
+    const causes = causesFor(agent, tx, new Error(''))
+    t.assert.equal(causes[0].message, '')
+  })
+})
+
+test('should not recurse infinitely on circular causes', (t) => {
+  const { agent } = t.nr
+  helper.runInTransaction(agent, (tx) => {
+    const a = Error('a')
+    const b = Error('b')
+    a.cause = b
+    b.cause = a
+    const causes = causesFor(agent, tx, a)
+    t.assert.equal(causes[0].message, 'a')
+    t.assert.equal(causes[0].cause[0].message, 'b')
+    t.assert.deepEqual(causes[0].cause[0].cause, [])
   })
 })

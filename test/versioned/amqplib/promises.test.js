@@ -24,6 +24,10 @@ const PROMISE_WAIT = 100
 const version = getPackageVersion({ pkgName: 'amqplib', baseDir: __dirname })
 
 test('amqplib promise instrumentation', async function (t) {
+  t.after(async function () {
+    await amqpUtils.deleteExchanges(require('amqplib'))
+  })
+
   t.beforeEach(async function (ctx) {
     const agent = helper.instrumentMockedAgent({
       attributes: {
@@ -180,9 +184,9 @@ test('amqplib promise instrumentation', async function (t) {
 
     await channel.assertExchange(exchange, 'direct')
     const { queue } = await channel.assertQueue('', { exclusive: true })
-    await channel.bindQueue(queue, exchange, 'consume-tx-key')
+    await channel.bindQueue(queue, exchange, amqpUtils.ROUTING_KEY)
     await helper.runInTransaction(agent, async function (tx) {
-      channel.publish(exchange, 'consume-tx-key', Buffer.from('hello'))
+      channel.publish(exchange, amqpUtils.ROUTING_KEY, Buffer.from('hello'))
       const msg = await channel.get(queue)
       assert.ok(msg, 'should receive a message')
       const body = msg.content.toString('utf8')
@@ -194,7 +198,7 @@ test('amqplib promise instrumentation', async function (t) {
       amqpUtils.verifyGet({
         tx,
         exchangeName: exchange,
-        routingKey: 'consume-tx-key',
+        routingKey: amqpUtils.ROUTING_KEY,
         queue,
         assertAttr: true
       })
@@ -224,9 +228,9 @@ test('amqplib promise instrumentation', async function (t) {
 
     await channel.assertExchange(exchange, 'direct')
     const { queue } = await channel.assertQueue('', { exclusive: true })
-    await channel.bindQueue(queue, exchange, 'consume-tx-key')
+    await channel.bindQueue(queue, exchange, amqpUtils.ROUTING_KEY)
     await helper.runInTransaction(agent, async function (tx) {
-      channel.publish(exchange, 'consume-tx-key', Buffer.from('hello'))
+      channel.publish(exchange, amqpUtils.ROUTING_KEY, Buffer.from('hello'))
       const msg = await channel.get(queue)
       assert.ok(msg, 'should receive a message')
 
@@ -254,7 +258,7 @@ test('amqplib promise instrumentation', async function (t) {
     const exchange = amqpUtils.DIRECT_EXCHANGE
     await channel.assertExchange(exchange, 'direct')
     const { queue } = await channel.assertQueue('', { exclusive: true })
-    await channel.bindQueue(queue, exchange, 'consume-tx-key')
+    await channel.bindQueue(queue, exchange, amqpUtils.ROUTING_KEY)
     let publishTx
     let consumeTx
     // set up consume, this creates its own transaction
@@ -278,12 +282,12 @@ test('amqplib promise instrumentation', async function (t) {
       publishTx = tx
       amqpUtils.verifyTransaction(agent, tx, 'consume')
       const opts = { headers: { unit: 'test' } }
-      channel.publish(exchange, 'consume-tx-key', Buffer.from('hello'), opts)
+      channel.publish(exchange, amqpUtils.ROUTING_KEY, Buffer.from('hello'), opts)
     })
     await promise
     assert.notStrictEqual(consumeTx, publishTx, 'should not be in original transaction')
-    amqpUtils.verifySubscribe(publishTx, exchange, 'consume-tx-key')
-    amqpUtils.verifyConsumeTransaction(consumeTx, exchange, queue, 'consume-tx-key')
+    amqpUtils.verifySubscribe(publishTx, exchange, amqpUtils.ROUTING_KEY)
+    amqpUtils.verifyConsumeTransaction(consumeTx, exchange, queue, amqpUtils.ROUTING_KEY)
     amqpUtils.verifyDistributedTrace(publishTx, consumeTx)
   })
 
@@ -293,7 +297,7 @@ test('amqplib promise instrumentation', async function (t) {
 
     await channel.assertExchange(amqpUtils.DIRECT_EXCHANGE, 'direct')
     const { queue } = await channel.assertQueue('', { exclusive: true })
-    await channel.bindQueue(queue, amqpUtils.DIRECT_EXCHANGE, 'consume-tx-key')
+    await channel.bindQueue(queue, amqpUtils.DIRECT_EXCHANGE, amqpUtils.ROUTING_KEY)
     let tx
     await channel.consume(queue, function (msg) {
       ;({ _transaction: tx } = api.getTransaction())
@@ -305,9 +309,9 @@ test('amqplib promise instrumentation', async function (t) {
       channel.ack(msg)
       resolve()
     })
-    channel.publish(amqpUtils.DIRECT_EXCHANGE, 'consume-tx-key', Buffer.from('hello'))
+    channel.publish(amqpUtils.DIRECT_EXCHANGE, amqpUtils.ROUTING_KEY, Buffer.from('hello'))
     await promise
-    amqpUtils.verifyConsumeTransaction(tx, amqpUtils.DIRECT_EXCHANGE, queue, 'consume-tx-key')
+    amqpUtils.verifyConsumeTransaction(tx, amqpUtils.DIRECT_EXCHANGE, queue, amqpUtils.ROUTING_KEY)
   })
 
   await t.test('rename message consume transaction', async function (t) {
@@ -316,7 +320,7 @@ test('amqplib promise instrumentation', async function (t) {
 
     await channel.assertExchange(amqpUtils.DIRECT_EXCHANGE, 'direct')
     const { queue } = await channel.assertQueue('', { exclusive: true })
-    await channel.bindQueue(queue, amqpUtils.DIRECT_EXCHANGE, 'consume-tx-key')
+    await channel.bindQueue(queue, amqpUtils.DIRECT_EXCHANGE, amqpUtils.ROUTING_KEY)
     let tx
     await channel.consume(queue, function (msg) {
       api.setTransactionName('foobar')
@@ -325,7 +329,7 @@ test('amqplib promise instrumentation', async function (t) {
       ;({ _transaction: tx } = api.getTransaction())
       resolve()
     })
-    channel.publish(amqpUtils.DIRECT_EXCHANGE, 'consume-tx-key', Buffer.from('hello'))
+    channel.publish(amqpUtils.DIRECT_EXCHANGE, amqpUtils.ROUTING_KEY, Buffer.from('hello'))
     await promise
     assert.equal(
       tx.getFullName(),
@@ -342,7 +346,7 @@ test('amqplib promise instrumentation', async function (t) {
     let publishTx
     let consumeTx
     const { queue } = await channel.assertQueue('', { exclusive: true })
-    await channel.bindQueue(queue, amqpUtils.DIRECT_EXCHANGE, 'consume-tx-key')
+    await channel.bindQueue(queue, amqpUtils.DIRECT_EXCHANGE, amqpUtils.ROUTING_KEY)
     await helper.runInTransaction(agent, async function (tx) {
       publishTx = tx
       // set up consume, this creates its own transaction
@@ -359,13 +363,13 @@ test('amqplib promise instrumentation', async function (t) {
         resolve()
       }, { noAck: true })
       amqpUtils.verifyTransaction(agent, tx, 'consume')
-      channel.publish(exchange, 'consume-tx-key', Buffer.from('hello'))
+      channel.publish(exchange, amqpUtils.ROUTING_KEY, Buffer.from('hello'))
     })
     await promise
     assert.notStrictEqual(consumeTx, publishTx, 'should not be in original transaction')
     const segments = ['amqplib.Channel#consume', 'MessageBroker/RabbitMQ/Exchange/Produce/Named/' + exchange]
-    amqpUtils.verifySubscribe(publishTx, exchange, 'consume-tx-key', segments)
-    amqpUtils.verifyConsumeTransaction(consumeTx, exchange, queue, 'consume-tx-key')
+    amqpUtils.verifySubscribe(publishTx, exchange, amqpUtils.ROUTING_KEY, segments)
+    amqpUtils.verifyConsumeTransaction(consumeTx, exchange, queue, amqpUtils.ROUTING_KEY)
   })
 
   await t.test('publish to pre-declared exchange', async function (t) {
@@ -401,7 +405,7 @@ test('amqplib promise instrumentation', async function (t) {
 
     await channel.assertExchange(amqpUtils.DIRECT_EXCHANGE, 'direct')
     const { queue } = await channel.assertQueue('', { exclusive: true })
-    await channel.bindQueue(queue, amqpUtils.DIRECT_EXCHANGE, 'consume-tx-key')
+    await channel.bindQueue(queue, amqpUtils.DIRECT_EXCHANGE, amqpUtils.ROUTING_KEY)
 
     // The consume transaction is ended asynchronously in a `.finally` block
     // once the async handler settles. Drive the assertions from
@@ -411,7 +415,7 @@ test('amqplib promise instrumentation', async function (t) {
     // channel for the next test).
     const { promise, resolve: txEnded } = Promise.withResolvers()
     agent.once('transactionFinished', function (tx) {
-      amqpUtils.verifyConsumeTransaction(tx, amqpUtils.DIRECT_EXCHANGE, queue, 'consume-tx-key')
+      amqpUtils.verifyConsumeTransaction(tx, amqpUtils.DIRECT_EXCHANGE, queue, amqpUtils.ROUTING_KEY)
       // The base segment envelops the async handler's work. Assert its duration
       // is consistent with the wall-clock time observed since it started rather
       // than against a fixed PROMISE_WAIT floor, which is flaky on loaded CI
@@ -430,7 +434,7 @@ test('amqplib promise instrumentation', async function (t) {
       await new Promise((resolve) => setTimeout(resolve, PROMISE_WAIT))
       channel.ack(msg)
     })
-    channel.publish(amqpUtils.DIRECT_EXCHANGE, 'consume-tx-key', Buffer.from('hello'))
+    channel.publish(amqpUtils.DIRECT_EXCHANGE, amqpUtils.ROUTING_KEY, Buffer.from('hello'))
     await promise
   })
 
@@ -440,14 +444,14 @@ test('amqplib promise instrumentation', async function (t) {
 
     await channel.assertExchange(amqpUtils.DIRECT_EXCHANGE, 'direct')
     const { queue } = await channel.assertQueue('', { exclusive: true })
-    await channel.bindQueue(queue, amqpUtils.DIRECT_EXCHANGE, 'consume-tx-key')
+    await channel.bindQueue(queue, amqpUtils.DIRECT_EXCHANGE, amqpUtils.ROUTING_KEY)
 
     // See the preceding test: the transaction ends asynchronously in a
     // `.finally` block even when the handler rejects, so drive the end-state
     // assertions from `transactionFinished` instead of `process.nextTick`.
     const { promise: txFinished, resolve: txEnded } = Promise.withResolvers()
     agent.once('transactionFinished', function (tx) {
-      amqpUtils.verifyConsumeTransaction(tx, amqpUtils.DIRECT_EXCHANGE, queue, 'consume-tx-key')
+      amqpUtils.verifyConsumeTransaction(tx, amqpUtils.DIRECT_EXCHANGE, queue, amqpUtils.ROUTING_KEY)
       // See note above: assert against observed wall-clock, not a fixed floor.
       const actualTime = process.hrtime(tx.baseSegment.timer.hrstart)
       assertSegmentDuration({ segment: tx.baseSegment, actualTime })
@@ -465,7 +469,7 @@ test('amqplib promise instrumentation', async function (t) {
       const error = new Error('async handler failure')
       reject(error)
     })
-    channel.publish(amqpUtils.DIRECT_EXCHANGE, 'consume-tx-key', Buffer.from('hello'))
+    channel.publish(amqpUtils.DIRECT_EXCHANGE, amqpUtils.ROUTING_KEY, Buffer.from('hello'))
 
     await assert.rejects(rejected, /async handler failure/, 'should reject with correct error')
     await txFinished

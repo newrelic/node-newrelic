@@ -23,12 +23,14 @@ const {
 const { createProducerSpan } = require('./producer')
 const { createConsumerSpan } = require('./consumer')
 const { createInternalSpan } = require('./internal')
+const { createGenAiClientSpan } = require('./gen-ai')
 
 module.exports = {
   createConsumerSpan,
   createDbSpan,
   createDbClientSpan,
   createFallbackServer,
+  createGenAiClientSpan,
   createHttpClientSpan,
   createHttpServerSpan,
   createHttpServer1dot23Span,
