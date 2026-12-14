@@ -7,23 +7,33 @@
 
 const assert = require('node:assert')
 const crypto = require('node:crypto')
-const { X509Certificate } = crypto
 const { EventEmitter } = require('node:events')
+const https = require('node:https')
 const test = require('node:test')
 const tls = require('node:tls')
 
 const helper = require('#testlib/agent_helper.js')
-const { createCertificate, generateCerts, startTlsServer } = require('#testlib/tls-certs.js')
+const fakeCert = require('#testlib/fake-cert.js')
 const TlsInventory = require('#agentlib/subscribers/core/tls-inventory.js')
 
-const { distinguishedName } = TlsInventory
+const { certificateAttributes, distinguishedName } = TlsInventory
 const logger = require('#agentlib/logger.js')
 const ownHosts = require('#agentlib/collector/own-hosts.js')
 
 const connect = tls.connect
 
-async function handshake({ inventory, port, certs, options = {} }) {
-  const socket = connect({ host: 'localhost', port, ca: certs.ca, ...options })
+// Starts an HTTPS server with a self-signed certificate from `fake-cert.js`.
+async function startTlsServer() {
+  const cert = fakeCert({ commonName: 'localhost' })
+  const server = https.createServer({ key: cert.privateKey, cert: cert.certificate }, (req, res) => res.end('ok'))
+  server.unref()
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
+  return { server, port: server.address().port, cert }
+}
+
+async function handshake({ inventory, server, options = {} }) {
+  const { port, cert } = server
+  const socket = connect({ host: 'localhost', port, ca: cert.certificate, ...options })
   const args = [{ host: 'localhost', port, ...options }]
   inventory.watch(socket, args)
   await new Promise((resolve, reject) => {
@@ -61,8 +71,16 @@ function clone(template, extra = {}) {
   return Object.assign(new EventEmitter(), { getCipher, getProtocol, getPeerCertificate, getEphemeralKeyInfo }, extra)
 }
 
-async function snapshotOf({ inventory, agent, port, certs }) {
-  const real = await handshake({ inventory, port, certs })
+// `fake-cert.js` only makes self-signed certificates, so this links several snapshots into one chain, leaf first.
+function chained(leaf, ...issuers) {
+  const detailed = [leaf, ...issuers].reduceRight((next, snapshot) => {
+    return { ...snapshot.getPeerCertificate(), issuerCertificate: next }
+  }, undefined)
+  return clone(leaf, { getPeerCertificate: (wantsChain) => (wantsChain ? detailed : leaf.getPeerCertificate()) })
+}
+
+async function snapshotOf({ inventory, agent, server }) {
+  const real = await handshake({ inventory, server })
   const template = stubSocket(real)
   real.destroy()
   inventory.stop()
@@ -71,15 +89,16 @@ async function snapshotOf({ inventory, agent, port, certs }) {
 }
 
 test('TlsInventory', async (t) => {
-  const certs = generateCerts()
   const servers = {
-    rsa: await startTlsServer(certs.rsa),
-    ec: await startTlsServer(certs.ec)
+    a: await startTlsServer(),
+    b: await startTlsServer(),
+    c: await startTlsServer()
   }
 
   t.after(() => {
-    servers.rsa.server.close()
-    servers.ec.server.close()
+    servers.a.server.close()
+    servers.b.server.close()
+    servers.c.server.close()
   })
 
   t.beforeEach((ctx) => {
@@ -94,61 +113,60 @@ test('TlsInventory', async (t) => {
     helper.unloadAgent(ctx.nr.agent)
   })
 
-  await t.test('should record connection details and the certificate chain for an RSA-3072 leaf', async (t) => {
+  await t.test('should record connection details and the certificate for a self-signed RSA-2048 leaf', async (t) => {
     const { agent, inventory } = t.nr
-    const socket = await handshake({ inventory, port: servers.rsa.port, certs })
+    const socket = await handshake({ inventory, server: servers.a })
     socket.destroy()
 
+    // `fake-cert.js` sets these subject attributes, and Node writes the most general first.
+    const name = 'OU=new_relic,O=New Relic,L=Atlanta,ST=Georgia,C=US,CN=localhost'
     const [details, ...rest] = eventsOf(agent, 'SSLConnectionDetails')
     assert.equal(rest.length, 0)
     assert.equal(details.peerHostName, 'localhost')
-    assert.equal(details.peerPort, servers.rsa.port)
+    assert.equal(details.peerPort, servers.a.port)
     assert.equal(details.protocolVersion, 'TLSv1.3')
     assert.match(details.cipherSuite, /^TLS_/)
-    assert.equal(details.principalName, 'CN=localhost,OU=Platform,O=Acme\\, Inc.,C=US')
+    assert.equal(details.principalName, name)
     assert.ok(!('keyExchangeGroup' in details) || typeof details.keyExchangeGroup === 'string')
     assert.equal(details.language, 'nodejs')
     assert.equal(details.host, agent.config.getDisplayHost())
     assert.equal(details.entityGuid, 'ENTITY-GUID')
 
-    const certificates = eventsOf(agent, 'SSLPeerCertificate').sort((a, b) => a.sequence - b.sequence)
-    assert.equal(certificates.length, 2)
-    const [leaf, root] = certificates
+    // A self-signed certificate is its own chain, so there is exactly one.
+    const certificates = eventsOf(agent, 'SSLPeerCertificate')
+    assert.equal(certificates.length, 1)
+    const [leaf] = certificates
     assert.equal(leaf.sequence, 0)
-    assert.equal(leaf.serialNumber, 'abc')
-    assert.equal(leaf.principalName, details.principalName)
-    assert.equal(leaf.issuerName, 'CN=Test Root CA,O=Test Root')
+    assert.equal(leaf.serialNumber, '1')
+    assert.equal(leaf.principalName, name)
+    assert.equal(leaf.issuerName, name)
     assert.equal(leaf.keyAlgorithm, 'RSA')
-    assert.equal(leaf.keySize, 3072)
-    assert.equal(leaf.signatureAlgorithm, 'ecdsa-with-SHA384')
+    assert.equal(leaf.keySize, 2048)
+    assert.match(leaf.signatureAlgorithm, /WithRSAEncryption$/)
     assert.equal(leaf.peerHostName, 'localhost')
-    assert.equal(leaf.peerPort, servers.rsa.port)
+    assert.equal(leaf.peerPort, servers.a.port)
     assert.equal(leaf.language, 'nodejs')
     assert.equal(leaf.entityGuid, 'ENTITY-GUID')
     assert.ok(Number.isInteger(leaf.expiresEpochMillis))
     assert.ok(leaf.expirationInMillis > 0 && leaf.expirationInMillis <= leaf.expiresEpochMillis - Date.now() + 1000)
-
-    assert.equal(root.sequence, 1)
-    assert.equal(root.principalName, 'CN=Test Root CA,O=Test Root')
-    assert.equal(root.keyAlgorithm, 'EC')
-    assert.equal(root.keySize, 384)
   })
 
-  await t.test('should describe an EC P-384 leaf', async (t) => {
+  await t.test('should record every certificate in the chain with its sequence', async (t) => {
     const { agent, inventory } = t.nr
-    const socket = await handshake({ inventory, port: servers.ec.port, certs })
-    socket.destroy()
+    const leaf = await snapshotOf({ inventory, agent, server: servers.a })
+    const issuer = await snapshotOf({ inventory, agent, server: servers.b })
+    const socket = chained(leaf, issuer)
+    inventory.watch(socket, [{ host: 'localhost', port: servers.a.port }])
+    socket.emit('secureConnect')
 
-    const [leaf] = eventsOf(agent, 'SSLPeerCertificate').filter((event) => event.sequence === 0)
-    assert.equal(leaf.keyAlgorithm, 'EC')
-    assert.equal(leaf.keySize, 384)
-    assert.equal(leaf.serialNumber, '1234')
-    assert.equal(leaf.principalName, 'CN=localhost')
+    const certificates = eventsOf(agent, 'SSLPeerCertificate').sort((a, b) => a.sequence - b.sequence)
+    assert.deepEqual(certificates.map((event) => event.sequence), [0, 1])
+    assert.equal(eventsOf(agent, 'SSLConnectionDetails').length, 1)
   })
 
   await t.test('should report a named key exchange group from a real TLS 1.2 handshake', async (t) => {
     const { agent, inventory } = t.nr
-    const socket = await handshake({ inventory, port: servers.rsa.port, certs, options: { maxVersion: 'TLSv1.2' } })
+    const socket = await handshake({ inventory, server: servers.a, options: { maxVersion: 'TLSv1.2' } })
     socket.destroy()
 
     const [details] = eventsOf(agent, 'SSLConnectionDetails')
@@ -158,7 +176,7 @@ test('TlsInventory', async (t) => {
 
   await t.test('should leave the peer certificate readable by the application', async (t) => {
     const { inventory } = t.nr
-    const socket = await handshake({ inventory, port: servers.rsa.port, certs })
+    const socket = await handshake({ inventory, server: servers.a })
     assert.ok(socket.getPeerCertificate(true).raw)
     assert.ok(socket.getPeerCertificate().raw)
     socket.destroy()
@@ -166,7 +184,7 @@ test('TlsInventory', async (t) => {
 
   await t.test('should record the key exchange group when the handshake exposes one', async (t) => {
     const { agent, inventory } = t.nr
-    const socket = await snapshotOf({ inventory, agent, port: servers.rsa.port, certs })
+    const socket = await snapshotOf({ inventory, agent, server: servers.a })
     inventory.watch(socket, [{ host: 'localhost', port: 4444 }])
     socket.emit('secureConnect')
 
@@ -175,32 +193,32 @@ test('TlsInventory', async (t) => {
 
   await t.test('should fall back to the address connected to when there is no host or SNI name', async (t) => {
     const { agent, inventory } = t.nr
-    const socket = connect({ host: '127.0.0.1', port: servers.ec.port, ca: certs.ca, servername: '' })
-    inventory.watch(socket, [{ port: servers.ec.port }])
+    const socket = connect({ host: '127.0.0.1', port: servers.b.port, ca: servers.b.cert.certificate, servername: '' })
+    inventory.watch(socket, [{ port: servers.b.port }])
     await new Promise((resolve) => socket.once('secureConnect', resolve))
     socket.destroy()
 
     const [details] = eventsOf(agent, 'SSLConnectionDetails')
     assert.equal(details.peerHostName, '127.0.0.1')
-    assert.equal(details.peerPort, servers.ec.port)
+    assert.equal(details.peerPort, servers.b.port)
   })
 
   await t.test('should not record the same connection twice in one window', async (t) => {
     const { agent, inventory } = t.nr
     for (let i = 0; i < 3; i++) {
-      const socket = await handshake({ inventory, port: servers.rsa.port, certs })
+      const socket = await handshake({ inventory, server: servers.a })
       socket.destroy()
     }
 
     assert.equal(eventsOf(agent, 'SSLConnectionDetails').length, 1)
-    assert.equal(eventsOf(agent, 'SSLPeerCertificate').length, 2)
+    assert.equal(eventsOf(agent, 'SSLPeerCertificate').length, 1)
   })
 
   await t.test('should record a repeated connection again after an hour', async (t) => {
     const { agent, inventory } = t.nr
     t.mock.timers.enable({ apis: ['Date'], now: Date.now() })
     for (let i = 0; i < 2; i++) {
-      const socket = await handshake({ inventory, port: servers.rsa.port, certs })
+      const socket = await handshake({ inventory, server: servers.a })
       socket.destroy()
       t.mock.timers.tick(60 * 60 * 1000)
     }
@@ -210,7 +228,7 @@ test('TlsInventory', async (t) => {
 
   await t.test('should cap each event type at 100 per hour', async (t) => {
     const { agent, inventory } = t.nr
-    const template = await snapshotOf({ inventory, agent, port: servers.rsa.port, certs })
+    const template = await snapshotOf({ inventory, agent, server: servers.a })
 
     for (let port = 10000; port < 10150; port++) {
       const socket = clone(template)
@@ -225,7 +243,7 @@ test('TlsInventory', async (t) => {
 
   await t.test('should truncate strings to 4096 characters', async (t) => {
     const { agent, inventory } = t.nr
-    const socket = await snapshotOf({ inventory, agent, port: servers.rsa.port, certs })
+    const socket = await snapshotOf({ inventory, agent, server: servers.a })
     inventory.watch(socket, [{ host: 'h'.repeat(5000), port: 443 }])
     socket.emit('secureConnect')
 
@@ -236,7 +254,7 @@ test('TlsInventory', async (t) => {
   await t.test('should record nothing in high security mode', async (t) => {
     const { agent, inventory } = t.nr
     agent.config.high_security = true
-    const socket = await handshake({ inventory, port: servers.rsa.port, certs })
+    const socket = await handshake({ inventory, server: servers.a })
     socket.destroy()
 
     assert.equal(agent.customEventAggregator.length, 0)
@@ -249,7 +267,7 @@ test('TlsInventory', async (t) => {
       () => { agent.config.api.custom_events_enabled = false }
     ]) {
       disable()
-      const socket = await handshake({ inventory, port: servers.rsa.port, certs })
+      const socket = await handshake({ inventory, server: servers.a })
       socket.destroy()
       assert.equal(agent.customEventAggregator.length, 0)
       agent.config.custom_insights_events.enabled = true
@@ -260,7 +278,7 @@ test('TlsInventory', async (t) => {
   await t.test('should skip hosts the collector calls have used, such as a preconnect redirect host', async (t) => {
     const { agent, inventory } = t.nr
     ownHosts.add('redirect.collector.test')
-    const socket = await snapshotOf({ inventory, agent, port: servers.rsa.port, certs })
+    const socket = await snapshotOf({ inventory, agent, server: servers.a })
     inventory.watch(socket, [{ host: 'redirect.collector.test', port: 443 }])
     socket.emit('secureConnect')
     inventory.watch(clone(socket), [{ host: '127.0.0.1', servername: 'redirect.collector.test', port: 443 }])
@@ -271,7 +289,7 @@ test('TlsInventory', async (t) => {
 
   await t.test('should prefer the SNI name over the host', async (t) => {
     const { agent, inventory } = t.nr
-    const socket = await snapshotOf({ inventory, agent, port: servers.rsa.port, certs })
+    const socket = await snapshotOf({ inventory, agent, server: servers.a })
     inventory.watch(socket, [{ host: '127.0.0.1', servername: 'sni.example', port: 443 }])
     socket.emit('secureConnect')
 
@@ -280,7 +298,7 @@ test('TlsInventory', async (t) => {
 
   await t.test('should map runtime group names to IANA names and omit non-groups', async (t) => {
     const { agent, inventory } = t.nr
-    const template = await snapshotOf({ inventory, agent, port: servers.rsa.port, certs })
+    const template = await snapshotOf({ inventory, agent, server: servers.a })
     const expected = { prime256v1: 'secp256r1', X25519: 'x25519', secp384r1: 'secp384r1', X25519MLKEM768: 'X25519MLKEM768', ffdhe2048: undefined }
     let port = 20000
     for (const [runtime, iana] of Object.entries(expected)) {
@@ -293,22 +311,30 @@ test('TlsInventory', async (t) => {
     }
   })
 
-  await t.test('should join multi-valued RDNs with + and no spaces', async (t) => {
-    const { agent, inventory } = t.nr
-    const multi = await startTlsServer(certs.multi)
-    const socket = await handshake({ inventory, port: multi.port, certs })
-    socket.destroy()
-    multi.server.close()
-
-    const [details] = eventsOf(agent, 'SSLConnectionDetails')
-    assert.equal(details.principalName, 'OU=Dept+CN=localhost,C=US')
+  // `distinguishedName` reads the `subject` and `issuer` strings of `crypto.X509Certificate`. The inputs
+  // below are copied from what Node 22 and Node 24 return, so no certificate is needed. That format is
+  // one line per RDN, the most general RDN first. The attributes of a multi-valued RDN share a line and are
+  // joined with ' + '. Characters that need it are backslash-escaped, and non-ASCII text is written as is.
+  await t.test('should write the golden certificate subject exactly', () => {
+    const name = 'C=US\nemailAddress=a@x.test\nO=Café\nOU=Dept + CN=localhost'
+    assert.equal(distinguishedName(name), 'OU=Dept+CN=localhost,O=Café,emailAddress=a@x.test,C=US')
   })
 
-  await t.test('should write the golden certificate subject exactly', () => {
-    const { cert: pem } = createCertificate({ keyType: ['ec', { namedCurve: 'P-256' }], subject: '/C=US/emailAddress=a@x.test/O=Café/OU=Dept+CN=localhost', serial: '01' })
-    const cert = new X509Certificate(pem)
-    assert.equal(distinguishedName(cert.subject), 'OU=Dept+CN=localhost,O=Café,emailAddress=a@x.test,C=US')
-    assert.equal(distinguishedName(cert.issuer), 'OU=Dept+CN=localhost,O=Café,emailAddress=a@x.test,C=US')
+  await t.test('should join multi-valued RDNs with + and no spaces', () => {
+    assert.equal(distinguishedName('C=US\nOU=Dept + CN=localhost'), 'OU=Dept+CN=localhost,C=US')
+    assert.equal(distinguishedName('CN=a + O=b + OU=c'), 'CN=a+O=b+OU=c')
+  })
+
+  await t.test('should keep the escapes Node writes and not split on an escaped plus', () => {
+    assert.equal(distinguishedName('O=Acme\\, Inc.\nCN=localhost'), 'CN=localhost,O=Acme\\, Inc.')
+    assert.equal(distinguishedName('O=a\\+b\nCN=localhost'), 'CN=localhost,O=a\\+b')
+    assert.equal(distinguishedName('O=a \\+ b\nCN=localhost'), 'CN=localhost,O=a \\+ b')
+    assert.equal(distinguishedName('O=\\#hash\nCN=\\ padded\\ '), 'CN=\\ padded\\ ,O=\\#hash')
+    assert.equal(distinguishedName('O=say \\"hi\\"\\; \\<x\\>\\\\y\nCN=localhost'), 'CN=localhost,O=say \\"hi\\"\\; \\<x\\>\\\\y')
+  })
+
+  await t.test('should keep non-ASCII values as written', () => {
+    assert.equal(distinguishedName('O=Zürich 東京\nCN=localhost'), 'CN=localhost,O=Zürich 東京')
   })
 
   await t.test('should write unlisted attribute names as dotted OIDs', () => {
@@ -318,7 +344,7 @@ test('TlsInventory', async (t) => {
   await t.test('should still record app connections to the configured proxy host', async (t) => {
     const { agent, inventory } = t.nr
     agent.config.proxy_host = 'localhost'
-    const socket = await handshake({ inventory, port: servers.rsa.port, certs })
+    const socket = await handshake({ inventory, server: servers.a })
     socket.destroy()
 
     assert.equal(eventsOf(agent, 'SSLConnectionDetails').length, 1)
@@ -326,7 +352,7 @@ test('TlsInventory', async (t) => {
 
   await t.test('should do no work once both hourly caps are reached', async (t) => {
     const { agent, inventory } = t.nr
-    const template = await snapshotOf({ inventory, agent, port: servers.rsa.port, certs })
+    const template = await snapshotOf({ inventory, agent, server: servers.a })
     for (let port = 30000; port < 30100; port++) {
       const socket = clone(template)
       inventory.watch(socket, [{ host: 'localhost', port }])
@@ -350,7 +376,7 @@ test('TlsInventory', async (t) => {
   await t.test('should skip the security agent validator host', async (t) => {
     const { agent, inventory } = t.nr
     agent.config.security.validator_service_url = 'wss://localhost:8443/path'
-    const socket = await handshake({ inventory, port: servers.rsa.port, certs })
+    const socket = await handshake({ inventory, server: servers.a })
     socket.destroy()
 
     assert.equal(agent.customEventAggregator.length, 0)
@@ -359,7 +385,7 @@ test('TlsInventory', async (t) => {
   await t.test('should skip the default validator host when the URL is empty', async (t) => {
     const { agent, inventory } = t.nr
     agent.config.security.validator_service_url = ''
-    const socket = clone(await snapshotOf({ inventory, agent, port: servers.rsa.port, certs }))
+    const socket = clone(await snapshotOf({ inventory, agent, server: servers.a }))
     inventory.watch(socket, [{ host: 'csec.nr-data.net', port: 443 }])
 
     assert.equal(socket.listenerCount('secureConnect'), 0)
@@ -368,7 +394,7 @@ test('TlsInventory', async (t) => {
   await t.test('should not throw on a malformed validator URL', async (t) => {
     const { agent, inventory } = t.nr
     agent.config.security.validator_service_url = 'not a url'
-    const socket = await handshake({ inventory, port: servers.rsa.port, certs })
+    const socket = await handshake({ inventory, server: servers.a })
     socket.destroy()
 
     assert.equal(eventsOf(agent, 'SSLConnectionDetails').length, 1)
@@ -376,27 +402,26 @@ test('TlsInventory', async (t) => {
 
   await t.test('should emit a chain whole or not at all when the certificate cap is near', async (t) => {
     const { agent, inventory } = t.nr
-    const rsa = await snapshotOf({ inventory, agent, port: servers.rsa.port, certs })
-    const ec = await snapshotOf({ inventory, agent, port: servers.ec.port, certs })
-    const rsaChain = rsa.getPeerCertificate(true)
-    const ecChain = ec.getPeerCertificate(true)
-    const longChain = { ...rsaChain, issuerCertificate: ecChain }
-    const long = clone(rsa, { getPeerCertificate: (detailed) => (detailed ? longChain : rsaChain) })
+    const first = await snapshotOf({ inventory, agent, server: servers.a })
+    const second = await snapshotOf({ inventory, agent, server: servers.b })
+    const third = await snapshotOf({ inventory, agent, server: servers.c })
+    const pair = chained(first, second)
+    const triple = chained(first, second, third)
 
     const record = (socket, port) => {
       inventory.watch(socket, [{ host: 'localhost', port }])
       socket.emit('secureConnect')
     }
     for (let port = 40000; port < 40049; port++) {
-      record(clone(rsa), port)
+      record(clone(pair), port)
     }
     assert.equal(eventsOf(agent, 'SSLPeerCertificate').length, 98)
 
-    record(long, 41000)
+    record(triple, 41000)
     assert.equal(eventsOf(agent, 'SSLConnectionDetails').length, 50)
     assert.equal(eventsOf(agent, 'SSLPeerCertificate').length, 98)
 
-    record(clone(rsa), 41001)
+    record(clone(pair), 41001)
     assert.equal(eventsOf(agent, 'SSLConnectionDetails').length, 51)
     assert.equal(eventsOf(agent, 'SSLPeerCertificate').length, 98, 'a skipped chain spends the rest of the certificate budget')
   })
@@ -404,7 +429,7 @@ test('TlsInventory', async (t) => {
   await t.test('should skip the collector connection', async (t) => {
     const { agent, inventory } = t.nr
     agent.config.host = 'localhost'
-    const socket = await handshake({ inventory, port: servers.rsa.port, certs })
+    const socket = await handshake({ inventory, server: servers.a })
     socket.destroy()
 
     assert.equal(agent.customEventAggregator.length, 0)
@@ -413,7 +438,7 @@ test('TlsInventory', async (t) => {
   await t.test('should not throw into the connection when the aggregator throws', async (t) => {
     const { agent, inventory } = t.nr
     agent.customEventAggregator.add = () => { throw new Error('boom') }
-    const socket = await handshake({ inventory, port: servers.rsa.port, certs })
+    const socket = await handshake({ inventory, server: servers.a })
     assert.equal(socket.authorized, true)
     socket.destroy()
   })
@@ -460,7 +485,7 @@ test('TlsInventory', async (t) => {
 
   await t.test('should record nothing when high security mode is turned on before the handshake completes', async (t) => {
     const { agent, inventory } = t.nr
-    const template = await snapshotOf({ inventory, agent, port: servers.rsa.port, certs })
+    const template = await snapshotOf({ inventory, agent, server: servers.a })
     const socket = clone(template)
     inventory.watch(socket, [{ host: 'localhost', port: 50000 }])
     agent.config.high_security = true
@@ -471,7 +496,7 @@ test('TlsInventory', async (t) => {
 
   await t.test('should drop a handshake that completes after the hourly caps are reached', async (t) => {
     const { agent, inventory } = t.nr
-    const template = await snapshotOf({ inventory, agent, port: servers.rsa.port, certs })
+    const template = await snapshotOf({ inventory, agent, server: servers.a })
     const pending = clone(template)
     inventory.watch(pending, [{ host: 'localhost', port: 50001 }])
     for (let port = 50002; port < 50102; port++) {
@@ -489,7 +514,7 @@ test('TlsInventory', async (t) => {
 
   await t.test('should record nothing for a handshake with no peer certificate, and not remember it', async (t) => {
     const { agent, inventory } = t.nr
-    const template = await snapshotOf({ inventory, agent, port: servers.rsa.port, certs })
+    const template = await snapshotOf({ inventory, agent, server: servers.a })
     const anonymous = clone(template, { getPeerCertificate: () => { return {} } })
     inventory.watch(anonymous, [{ host: 'localhost', port: 50200 }])
     anonymous.emit('secureConnect')
@@ -503,7 +528,7 @@ test('TlsInventory', async (t) => {
 
   await t.test('should read the host from the options when called with a port and options', async (t) => {
     const { agent, inventory } = t.nr
-    const socket = clone(await snapshotOf({ inventory, agent, port: servers.rsa.port, certs }))
+    const socket = clone(await snapshotOf({ inventory, agent, server: servers.a }))
     inventory.watch(socket, [443, { host: 'options.example' }])
     socket.emit('secureConnect')
 
@@ -519,8 +544,8 @@ test('TlsInventory', async (t) => {
     process.on('warning', onWarning)
     t.after(() => process.off('warning', onWarning))
 
-    const socket = connect({ host: 'localhost', port: servers.rsa.port, ca: certs.ca })
-    inventory.watch(socket, [{ host: 'localhost', port: servers.rsa.port }])
+    const socket = connect({ host: 'localhost', port: servers.a.port, ca: servers.a.cert.certificate })
+    inventory.watch(socket, [{ host: 'localhost', port: servers.a.port }])
     for (let i = 0; i < 9; i++) {
       socket.on('secureConnect', () => {})
     }
@@ -556,19 +581,19 @@ test('TlsInventory', async (t) => {
     const { agent, inventory } = t.nr
     const order = []
     const socket = await new Promise((resolve, reject) => {
-      const s = connect({ host: 'localhost', port: servers.rsa.port, ca: certs.ca }, () => {
+      const s = connect({ host: 'localhost', port: servers.a.port, ca: servers.a.cert.certificate }, () => {
         order.push(`app callback saw ${eventsOf(agent, 'SSLConnectionDetails').length} events`)
         s.destroy()
         resolve(s)
       })
-      inventory.watch(s, [{ host: 'localhost', port: servers.rsa.port }])
+      inventory.watch(s, [{ host: 'localhost', port: servers.a.port }])
       s.on('secureConnect', () => order.push('app listener'))
       s.on('error', reject)
     })
 
     assert.deepEqual(order, ['app callback saw 1 events', 'app listener'])
     assert.equal(socket.destroyed, true)
-    assert.equal(eventsOf(agent, 'SSLPeerCertificate').length, 2)
+    assert.equal(eventsOf(agent, 'SSLPeerCertificate').length, 1)
   })
 
   await t.test('should format an empty or missing distinguished name as an empty string', () => {
@@ -576,13 +601,17 @@ test('TlsInventory', async (t) => {
     assert.equal(distinguishedName(''), '')
   })
 
-  await t.test('should record a certificate with an empty subject', async (t) => {
+  await t.test('should record empty names when Node reports an empty or missing subject and issuer', async (t) => {
     const { agent, inventory } = t.nr
-    const { key, cert } = createCertificate({ keyType: ['ec', { namedCurve: 'P-256' }], subject: '/', serial: '01' })
-    const server = await startTlsServer({ key, chain: cert })
-    t.after(() => server.server.close())
+    // Node 22.16 reports `undefined` for an empty name, and later releases report ''.
+    const Original = crypto.X509Certificate
+    crypto.X509Certificate = class extends Original {
+      get subject() { return undefined }
+      get issuer() { return '' }
+    }
+    t.after(() => { crypto.X509Certificate = Original })
 
-    const socket = await handshake({ inventory, port: server.port, certs, options: { ca: undefined, rejectUnauthorized: false } })
+    const socket = await handshake({ inventory, server: servers.a })
     socket.destroy()
 
     const [details] = eventsOf(agent, 'SSLConnectionDetails')
@@ -594,7 +623,7 @@ test('TlsInventory', async (t) => {
 
   await t.test('should parse the validator URL once and notice when it changes', async (t) => {
     const { agent, inventory } = t.nr
-    const template = clone(await snapshotOf({ inventory, agent, port: servers.rsa.port, certs }))
+    const template = clone(await snapshotOf({ inventory, agent, server: servers.a }))
     const Original = globalThis.URL
     let parses = 0
     globalThis.URL = class extends Original {
@@ -625,7 +654,9 @@ test('TlsInventory', async (t) => {
 
   await t.test('should read only the leaf once the certificate budget is spent', async (t) => {
     const { agent, inventory } = t.nr
-    const template = await snapshotOf({ inventory, agent, port: servers.rsa.port, certs })
+    const first = await snapshotOf({ inventory, agent, server: servers.a })
+    const second = await snapshotOf({ inventory, agent, server: servers.b })
+    const template = chained(first, second)
     for (let port = 60000; port < 60050; port++) {
       const socket = clone(template)
       inventory.watch(socket, [{ host: 'localhost', port }])
@@ -656,5 +687,79 @@ test('TlsInventory', async (t) => {
     assert.equal(eventsOf(agent, 'SSLPeerCertificate').length, 100)
     assert.equal(parses, 1)
     assert.deepEqual(detailedReads, [undefined])
+  })
+})
+
+// Stubs shaped like `crypto.X509Certificate`, so key and signature handling can be checked for algorithms
+// `fake-cert.js` can't make. `bits` comes from the legacy certificate object `getPeerCertificate` returns.
+function x509Stub(overrides = {}) {
+  return {
+    subject: 'CN=localhost',
+    issuer: 'CN=Test CA',
+    serialNumber: '0ABC',
+    validToDate: new Date('2099-12-31T00:00:00Z'),
+    publicKey: { asymmetricKeyType: 'rsa', asymmetricKeyDetails: { modulusLength: 3072 } },
+    signatureAlgorithmOid: '1.2.840.113549.1.1.11',
+    raw: Buffer.alloc(0),
+    ...overrides
+  }
+}
+
+function attributesOf(x509, legacy = {}) {
+  return certificateAttributes({ legacy, x509, peerHostName: 'localhost', peerPort: 443, sequence: 0 })
+}
+
+test('certificateAttributes', async (t) => {
+  await t.test('should describe an RSA-3072 certificate', () => {
+    const attributes = attributesOf(x509Stub(), { bits: 3072 })
+
+    assert.equal(attributes.keyAlgorithm, 'RSA')
+    assert.equal(attributes.keySize, 3072)
+    assert.equal(attributes.signatureAlgorithm, 'sha256WithRSAEncryption')
+    assert.equal(attributes.serialNumber, 'abc')
+    assert.equal(attributes.principalName, 'CN=localhost')
+    assert.equal(attributes.issuerName, 'CN=Test CA')
+    assert.equal(attributes.expiresEpochMillis, Date.parse('2099-12-31T00:00:00Z'))
+    assert.equal(attributes.sequence, 0)
+  })
+
+  await t.test('should describe an EC P-384 certificate', () => {
+    const x509 = x509Stub({
+      publicKey: { asymmetricKeyType: 'ec', asymmetricKeyDetails: { namedCurve: 'secp384r1' } },
+      signatureAlgorithmOid: '1.2.840.10045.4.3.3'
+    })
+    const attributes = attributesOf(x509, { bits: 384 })
+
+    assert.equal(attributes.keyAlgorithm, 'EC')
+    assert.equal(attributes.keySize, 384)
+    assert.equal(attributes.signatureAlgorithm, 'ecdsa-with-SHA384')
+  })
+
+  await t.test('should name the key algorithm and leave out a size for keys without one', () => {
+    for (const [type, name] of [['ed25519', 'Ed25519'], ['ed448', 'Ed448'], ['dsa', 'DSA'], ['rsa-pss', 'rsa-pss']]) {
+      const attributes = attributesOf(x509Stub({ publicKey: { asymmetricKeyType: type } }), { bits: 253 })
+      assert.equal(attributes.keyAlgorithm, name, type)
+      assert.equal(attributes.keySize, undefined, type)
+    }
+    assert.equal(attributesOf(x509Stub({ publicKey: undefined })).keyAlgorithm, undefined)
+  })
+
+  await t.test('should name known signature OIDs and pass unknown ones through', () => {
+    const signature = (signatureAlgorithmOid) => attributesOf(x509Stub({ signatureAlgorithmOid })).signatureAlgorithm
+
+    assert.equal(signature('1.2.840.113549.1.1.5'), 'sha1WithRSAEncryption')
+    assert.equal(signature('1.2.840.113549.1.1.10'), 'rsassaPss')
+    assert.equal(signature('1.2.840.10045.4.3.2'), 'ecdsa-with-SHA256')
+    assert.equal(signature('1.3.101.112'), 'ED25519')
+    assert.equal(signature('2.16.840.1.101.3.4.3.18'), '2.16.840.1.101.3.4.3.18')
+  })
+
+  await t.test('should read the signature OID from the DER when Node does not expose it', () => {
+    // Node 22 has no `signatureAlgorithmOid`, so this is the path it takes for every certificate.
+    const { certificate } = fakeCert({ commonName: 'localhost' })
+    const raw = new crypto.X509Certificate(certificate).raw
+    const attributes = attributesOf(x509Stub({ signatureAlgorithmOid: undefined, raw }))
+
+    assert.match(attributes.signatureAlgorithm, /WithRSAEncryption$/)
   })
 })
