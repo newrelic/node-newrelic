@@ -1,9 +1,5 @@
 ### v14.15.0 (2026-12-14)
 
-#### Features
-
-* Add `/angler-metrics` Claude skill that creates Angler metric update PRs ([#4532](https://github.com/newrelic/node-newrelic/pull/4532)) ([af8c92c](https://github.com/newrelic/node-newrelic/commit/af8c92c78dd2e335d25be21a8e181f3c30127be7))
-
 #### Bug fixes
 
 * Added 'passthrough' segment type so OTEL GenAI client spans aren't classified as external ([#4580](https://github.com/newrelic/node-newrelic/pull/4580)) ([8938c69](https://github.com/newrelic/node-newrelic/commit/8938c691f38219c8aee359d6e7b6bf1b36fb15d0))
@@ -11,7 +7,7 @@
 * Applied `certificates` configuration to Infinite Tracing gRPC connections ([#4575](https://github.com/newrelic/node-newrelic/pull/4575)) ([51796cb](https://github.com/newrelic/node-newrelic/commit/51796cb4a773b9006251af57ae02472c3365c2a2))
 * Applied redaction to error causes ([#4564](https://github.com/newrelic/node-newrelic/pull/4564)) ([49688f0](https://github.com/newrelic/node-newrelic/commit/49688f0645b4432b87e21527eeeb75ce516edc18))
 * Fixed OpenAI request message content from `@openai/agents` invocations ([#4574](https://github.com/newrelic/node-newrelic/pull/4574)) ([2b9518e](https://github.com/newrelic/node-newrelic/commit/2b9518e61b039148fb7aac7fcc33f00f24d74117))
-* Properly returns errors in Lambda middleware ([#4579](https://github.com/newrelic/node-newrelic/pull/4579)) ([f01903a](https://github.com/newrelic/node-newrelic/commit/f01903ab0a8e45dd64b864b3951aabc4c7657be4))
+* Properly returned errors in Lambda middleware ([#4579](https://github.com/newrelic/node-newrelic/pull/4579)) ([f01903a](https://github.com/newrelic/node-newrelic/commit/f01903ab0a8e45dd64b864b3951aabc4c7657be4))
 * Resolved `SubscriberUsed` package version from the app root ([#4567](https://github.com/newrelic/node-newrelic/pull/4567)) ([eabe27b](https://github.com/newrelic/node-newrelic/commit/eabe27b0d464c356a607605c812c182a1076fcf7))
 
 #### Performance improvements
@@ -28,29 +24,19 @@
 
 * Updated `transaction-*` config descriptions ([#4545](https://github.com/newrelic/node-newrelic/pull/4545)) ([48b5dc6](https://github.com/newrelic/node-newrelic/commit/48b5dc68d3bb65c2779401c9f71080dd3aab359e))
 * Updated `utilization` and `url-obfuscation` config schema descriptions ([#4541](https://github.com/newrelic/node-newrelic/pull/4541)) ([f07a44d](https://github.com/newrelic/node-newrelic/commit/f07a44dad495073a26295b2b268555c4b02ca9f3))
-* Updated compatibility report ([#4584](https://github.com/newrelic/node-newrelic/pull/4584)) ([b4536ab](https://github.com/newrelic/node-newrelic/commit/b4536abd9d3e59dd06377fa4755388ea12e8b93c))
-* Updated compatibility report ([#4572](https://github.com/newrelic/node-newrelic/pull/4572)) ([9346021](https://github.com/newrelic/node-newrelic/commit/934602108496d26b99704f06a8e835e821599bfa))
-* Updated compatibility report ([#4533](https://github.com/newrelic/node-newrelic/pull/4533)) ([af1790b](https://github.com/newrelic/node-newrelic/commit/af1790b0f8b6243f6da1e2c36ff941b37129644f))
+* Updated compatibility report ([#4584](https://github.com/newrelic/node-newrelic/pull/4584)) ([b4536ab](https://github.com/newrelic/node-newrelic/commit/b4536abd9d3e59dd06377fa4755388ea12e8b93c)) ([#4572](https://github.com/newrelic/node-newrelic/pull/4572)) ([9346021](https://github.com/newrelic/node-newrelic/commit/934602108496d26b99704f06a8e835e821599bfa)) ([#4533](https://github.com/newrelic/node-newrelic/pull/4533)) ([af1790b](https://github.com/newrelic/node-newrelic/commit/af1790b0f8b6243f6da1e2c36ff941b37129644f))
 
 #### Miscellaneous chores
 
-* Add `instrumentation.provider` attribute to metrics data ([#4539](https://github.com/newrelic/node-newrelic/pull/4539)) ([c565cc0](https://github.com/newrelic/node-newrelic/commit/c565cc008c0ad26595fe8c1a2f025d69a8abc76c))
-* Added a dev note to the config object ([#4543](https://github.com/newrelic/node-newrelic/pull/4543)) ([24c7e5e](https://github.com/newrelic/node-newrelic/commit/24c7e5e03db134bb00e121d6444a55fb4e10f7f4))
-* **deps-dev:** bump @opentelemetry/exporter-metrics-otlp-proto from 0.301.2 to 0.302.0 ([#4556](https://github.com/newrelic/node-newrelic/pull/4556)) ([a4842af](https://github.com/newrelic/node-newrelic/commit/a4842afd1e26d19f9d64787aad426cb28e0e34f6))
-* **deps:** bump @opentelemetry/exporter-metrics-otlp-http from 0.301.2 to 0.302.0 ([#4555](https://github.com/newrelic/node-newrelic/pull/4555)) ([66dc692](https://github.com/newrelic/node-newrelic/commit/66dc692ced9ca1e79123fe018e8cc69516884853))
-* **deps:** bump @opentelemetry/otlp-exporter-base from 0.301.2 to 0.302.0 ([#4558](https://github.com/newrelic/node-newrelic/pull/4558)) ([28c464c](https://github.com/newrelic/node-newrelic/commit/28c464c862d69416c59a33ba8c9392714079e034))
-* **deps:** bump @opentelemetry/otlp-transformer from 0.301.2 to 0.302.0 ([#4557](https://github.com/newrelic/node-newrelic/pull/4557)) ([9e81c63](https://github.com/newrelic/node-newrelic/commit/9e81c63722fb76336d0af265ff4337ae67126e63))
+* Added `instrumentation.provider` attribute to metrics data ([#4539](https://github.com/newrelic/node-newrelic/pull/4539)) ([c565cc0](https://github.com/newrelic/node-newrelic/commit/c565cc008c0ad26595fe8c1a2f025d69a8abc76c))
 * Removed unused shimmer wrapping helpers ([#4565](https://github.com/newrelic/node-newrelic/pull/4565)) ([fe61034](https://github.com/newrelic/node-newrelic/commit/fe61034b5c48852714b43097901becd9fc3cab8b))
+* Added a dev note to the config object ([#4543](https://github.com/newrelic/node-newrelic/pull/4543)) ([24c7e5e](https://github.com/newrelic/node-newrelic/commit/24c7e5e03db134bb00e121d6444a55fb4e10f7f4))
+* Added `/angler-metrics` Claude skill that creates Angler metric update PRs ([#4532](https://github.com/newrelic/node-newrelic/pull/4532)) ([af8c92c](https://github.com/newrelic/node-newrelic/commit/af8c92c78dd2e335d25be21a8e181f3c30127be7))
 
 #### Tests
 
 * Fixed apollo server versioned tests suites to work with 6+ ([#4581](https://github.com/newrelic/node-newrelic/pull/4581)) ([7933295](https://github.com/newrelic/node-newrelic/commit/7933295e0697dc2b965098b3ed019ca3ec7b8180))
 * Isolated amqplib versioned test routing per process ([#4573](https://github.com/newrelic/node-newrelic/pull/4573)) ([29b9115](https://github.com/newrelic/node-newrelic/commit/29b911574231bdfc1658f3b42beef11931ef1476))
-
-#### Continuous integration
-
-* **deps:** bump amannn/action-semantic-pull-request from 6.1.2 to 6.1.4 ([#4528](https://github.com/newrelic/node-newrelic/pull/4528)) ([b611c9f](https://github.com/newrelic/node-newrelic/commit/b611c9f3990ce18091f2efe0286366e0cd208b04))
-* **deps:** bump peter-evans/create-pull-request from 8.1.2 to 8.1.3 ([#4527](https://github.com/newrelic/node-newrelic/pull/4527)) ([ab8fd9f](https://github.com/newrelic/node-newrelic/commit/ab8fd9ff19b6ce7bc357304682b27cf3decf2dcf))
 
 ### v14.14.0 (2026-12-02)
 
