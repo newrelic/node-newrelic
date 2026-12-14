@@ -1,3 +1,41 @@
+### v14.15.0 (2026-12-14)
+
+#### Bug fixes
+
+* Added 'passthrough' segment type so OTEL GenAI client spans aren't classified as external ([#4580](https://github.com/newrelic/node-newrelic/pull/4580)) ([8938c69](https://github.com/newrelic/node-newrelic/commit/8938c691f38219c8aee359d6e7b6bf1b36fb15d0))
+* Added reservoir metadata to custom event harvest payloads ([#4586](https://github.com/newrelic/node-newrelic/pull/4586)) ([09c6173](https://github.com/newrelic/node-newrelic/commit/09c6173475d42e382c464e55f3f816d6b07aa752))
+* Applied `certificates` configuration to Infinite Tracing gRPC connections ([#4575](https://github.com/newrelic/node-newrelic/pull/4575)) ([51796cb](https://github.com/newrelic/node-newrelic/commit/51796cb4a773b9006251af57ae02472c3365c2a2))
+* Applied redaction to error causes ([#4564](https://github.com/newrelic/node-newrelic/pull/4564)) ([49688f0](https://github.com/newrelic/node-newrelic/commit/49688f0645b4432b87e21527eeeb75ce516edc18))
+* Fixed OpenAI request message content from `@openai/agents` invocations ([#4574](https://github.com/newrelic/node-newrelic/pull/4574)) ([2b9518e](https://github.com/newrelic/node-newrelic/commit/2b9518e61b039148fb7aac7fcc33f00f24d74117))
+* Properly returned errors in Lambda middleware ([#4579](https://github.com/newrelic/node-newrelic/pull/4579)) ([f01903a](https://github.com/newrelic/node-newrelic/commit/f01903ab0a8e45dd64b864b3951aabc4c7657be4))
+* Resolved `SubscriberUsed` package version from the app root ([#4567](https://github.com/newrelic/node-newrelic/pull/4567)) ([eabe27b](https://github.com/newrelic/node-newrelic/commit/eabe27b0d464c356a607605c812c182a1076fcf7))
+
+#### Performance improvements
+
+* Updated instances of `json-stringify-safe` to use `JSON.stringify` for faster serialization ([#4534](https://github.com/newrelic/node-newrelic/pull/4534)) ([7b3f79c](https://github.com/newrelic/node-newrelic/commit/7b3f79c97b5994b74de015893072e47b229234d5))
+
+#### Code refactoring
+
+* Disabled `config.application_logging.enabled` when `config.serverless_mode.enabled` is true ([#4540](https://github.com/newrelic/node-newrelic/pull/4540)) ([5dfe055](https://github.com/newrelic/node-newrelic/commit/5dfe0558c7f4eb7219ab2c02c54beb7e5df4e4ae))
+* Refactored agent bootstrap for dependency injection and testability ([#4529](https://github.com/newrelic/node-newrelic/pull/4529)) ([a18e711](https://github.com/newrelic/node-newrelic/commit/a18e711e7a2d9e1efa6ab56cf2502de27d327923))
+* Removed Code-level metrics attributes from spans ([#4569](https://github.com/newrelic/node-newrelic/pull/4569)) ([2159ef2](https://github.com/newrelic/node-newrelic/commit/2159ef22300e6f9bae3473d9d3007fd411ee820d))
+
+#### Documentation
+
+* Updated `transaction-*` config descriptions ([#4545](https://github.com/newrelic/node-newrelic/pull/4545)) ([48b5dc6](https://github.com/newrelic/node-newrelic/commit/48b5dc68d3bb65c2779401c9f71080dd3aab359e))
+* Updated `utilization` and `url-obfuscation` config schema descriptions ([#4541](https://github.com/newrelic/node-newrelic/pull/4541)) ([f07a44d](https://github.com/newrelic/node-newrelic/commit/f07a44dad495073a26295b2b268555c4b02ca9f3))
+* Updated compatibility report ([#4584](https://github.com/newrelic/node-newrelic/pull/4584)) ([b4536ab](https://github.com/newrelic/node-newrelic/commit/b4536abd9d3e59dd06377fa4755388ea12e8b93c)) ([#4572](https://github.com/newrelic/node-newrelic/pull/4572)) ([9346021](https://github.com/newrelic/node-newrelic/commit/934602108496d26b99704f06a8e835e821599bfa)) ([#4533](https://github.com/newrelic/node-newrelic/pull/4533)) ([af1790b](https://github.com/newrelic/node-newrelic/commit/af1790b0f8b6243f6da1e2c36ff941b37129644f))
+
+#### Miscellaneous chores
+
+* Added `instrumentation.provider` attribute to metrics data ([#4539](https://github.com/newrelic/node-newrelic/pull/4539)) ([c565cc0](https://github.com/newrelic/node-newrelic/commit/c565cc008c0ad26595fe8c1a2f025d69a8abc76c))
+* Removed unused shimmer wrapping helpers ([#4565](https://github.com/newrelic/node-newrelic/pull/4565)) ([fe61034](https://github.com/newrelic/node-newrelic/commit/fe61034b5c48852714b43097901becd9fc3cab8b))
+
+#### Tests
+
+* Fixed apollo server versioned tests suites to work with 6+ ([#4581](https://github.com/newrelic/node-newrelic/pull/4581)) ([7933295](https://github.com/newrelic/node-newrelic/commit/7933295e0697dc2b965098b3ed019ca3ec7b8180))
+* Isolated amqplib versioned test routing per process ([#4573](https://github.com/newrelic/node-newrelic/pull/4573)) ([29b9115](https://github.com/newrelic/node-newrelic/commit/29b911574231bdfc1658f3b42beef11931ef1476))
+
 ### v14.14.0 (2026-12-02)
 
 #### Features

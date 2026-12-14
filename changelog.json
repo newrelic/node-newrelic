@@ -2,6 +2,21 @@
   "repository": "newrelic/node-newrelic",
   "entries": [
     {
+      "version": "14.15.0",
+      "changes": {
+        "security": [],
+        "bugfixes": [
+          "Added reservoir metadata to custom event harvest payloads",
+          "Applied `certificates` configuration to Infinite Tracing gRPC connections",
+          "Added 'passthrough' segment type so OTEL GenAI client spans aren't classified as external",
+          "Properly returned errors in Lambda middleware",
+          "Fixed OpenAI request message content from `@openai/agents` invocations",
+          "Resolved `SubscriberUsed` package version from the app root",
+          "Applied redaction to error causes"
+        ]
+      }
+    },
+    {
       "version": "14.14.0",
       "changes": {
         "security": [],
