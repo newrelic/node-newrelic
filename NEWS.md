@@ -30,8 +30,6 @@
 
 * Added `instrumentation.provider` attribute to metrics data ([#4539](https://github.com/newrelic/node-newrelic/pull/4539)) ([c565cc0](https://github.com/newrelic/node-newrelic/commit/c565cc008c0ad26595fe8c1a2f025d69a8abc76c))
 * Removed unused shimmer wrapping helpers ([#4565](https://github.com/newrelic/node-newrelic/pull/4565)) ([fe61034](https://github.com/newrelic/node-newrelic/commit/fe61034b5c48852714b43097901becd9fc3cab8b))
-* Added a dev note to the config object ([#4543](https://github.com/newrelic/node-newrelic/pull/4543)) ([24c7e5e](https://github.com/newrelic/node-newrelic/commit/24c7e5e03db134bb00e121d6444a55fb4e10f7f4))
-* Added `/angler-metrics` Claude skill that creates Angler metric update PRs ([#4532](https://github.com/newrelic/node-newrelic/pull/4532)) ([af8c92c](https://github.com/newrelic/node-newrelic/commit/af8c92c78dd2e335d25be21a8e181f3c30127be7))
 
 #### Tests
 
