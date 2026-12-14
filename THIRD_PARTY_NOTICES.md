@@ -2510,7 +2510,7 @@ SOFTWARE.
 
 ### @aws-sdk/client-s3
 
-This product includes source derived from [@aws-sdk/client-s3](https://github.com/aws/aws-sdk-js-v3) ([v3.1185.0](https://github.com/aws/aws-sdk-js-v3/tree/v3.1185.0)), distributed under the [Apache-2.0 License](https://github.com/aws/aws-sdk-js-v3/blob/v3.1185.0/LICENSE):
+This product includes source derived from [@aws-sdk/client-s3](https://github.com/aws/aws-sdk-js-v3) ([v3.1189.0](https://github.com/aws/aws-sdk-js-v3/tree/v3.1189.0)), distributed under the [Apache-2.0 License](https://github.com/aws/aws-sdk-js-v3/blob/v3.1189.0/LICENSE):
 
 ```
                                 Apache License
@@ -2719,7 +2719,7 @@ This product includes source derived from [@aws-sdk/client-s3](https://github.co
 
 ### @aws-sdk/s3-request-presigner
 
-This product includes source derived from [@aws-sdk/s3-request-presigner](https://github.com/aws/aws-sdk-js-v3) ([v3.1185.0](https://github.com/aws/aws-sdk-js-v3/tree/v3.1185.0)), distributed under the [Apache-2.0 License](https://github.com/aws/aws-sdk-js-v3/blob/v3.1185.0/LICENSE):
+This product includes source derived from [@aws-sdk/s3-request-presigner](https://github.com/aws/aws-sdk-js-v3) ([v3.1189.0](https://github.com/aws/aws-sdk-js-v3/tree/v3.1189.0)), distributed under the [Apache-2.0 License](https://github.com/aws/aws-sdk-js-v3/blob/v3.1189.0/LICENSE):
 
 ```
                                 Apache License
@@ -4284,7 +4284,7 @@ SOFTWARE.
 
 ### conventional-commits-parser
 
-This product includes source derived from [conventional-commits-parser](https://github.com/conventional-changelog/conventional-changelog) ([v7.1.4](https://github.com/conventional-changelog/conventional-changelog/tree/v7.1.4)), distributed under the [MIT License](https://github.com/conventional-changelog/conventional-changelog/blob/v7.1.4/LICENSE.md):
+This product includes source derived from [conventional-commits-parser](https://github.com/conventional-changelog/conventional-changelog) ([v7.1.5](https://github.com/conventional-changelog/conventional-changelog/tree/v7.1.5)), distributed under the [MIT License](https://github.com/conventional-changelog/conventional-changelog/blob/v7.1.5/LICENSE.md):
 
 ```
 ### MIT License
@@ -4313,7 +4313,7 @@ SOFTWARE.
 
 ### eslint-plugin-jsdoc
 
-This product includes source derived from [eslint-plugin-jsdoc](https://github.com/gajus/eslint-plugin-jsdoc) ([v65.7.3](https://github.com/gajus/eslint-plugin-jsdoc/tree/v65.7.3)), distributed under the [BSD-3-Clause License](https://github.com/gajus/eslint-plugin-jsdoc/blob/v65.7.3/LICENSE):
+This product includes source derived from [eslint-plugin-jsdoc](https://github.com/gajus/eslint-plugin-jsdoc) ([v65.8.0](https://github.com/gajus/eslint-plugin-jsdoc/tree/v65.8.0)), distributed under the [BSD-3-Clause License](https://github.com/gajus/eslint-plugin-jsdoc/blob/v65.8.0/LICENSE):
 
 ```
 Copyright (c) 2018, Gajus Kuizinas (http://gajus.com/)
@@ -4437,7 +4437,7 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ### got
 
-This product includes source derived from [got](https://github.com/sindresorhus/got) ([v16.2.0](https://github.com/sindresorhus/got/tree/v16.2.0)), distributed under the [MIT License](https://github.com/sindresorhus/got/blob/v16.2.0/license):
+This product includes source derived from [got](https://github.com/sindresorhus/got) ([v16.3.1](https://github.com/sindresorhus/got/tree/v16.3.1)), distributed under the [MIT License](https://github.com/sindresorhus/got/blob/v16.3.1/license):
 
 ```
 MIT License
@@ -4454,7 +4454,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 
 ### js-yaml
 
-This product includes source derived from [js-yaml](https://github.com/nodeca/js-yaml) ([v5.5.1](https://github.com/nodeca/js-yaml/tree/v5.5.1)), distributed under the [MIT License](https://github.com/nodeca/js-yaml/blob/v5.5.1/LICENSE):
+This product includes source derived from [js-yaml](https://github.com/nodeca/js-yaml) ([v5.6.0](https://github.com/nodeca/js-yaml/tree/v5.6.0)), distributed under the [MIT License](https://github.com/nodeca/js-yaml/blob/v5.6.0/LICENSE):
 
 ```
 (The MIT License)
