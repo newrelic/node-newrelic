@@ -1496,14 +1496,70 @@ test('aws sqs span has correct entity linking attributes', (t, end) => {
   })
 })
 
-function setupDtHeaders(agent) {
+// Each case pins the remote parent samplers so the local decision is
+// deterministic. When the local sampler disagrees with the upstream decision,
+// the outbound header must reflect the local decision.
+for (const { upstreamFlags, remoteParentSampled, remoteParentNotSampled, sampled } of [
+  { upstreamFlags: '01', remoteParentSampled: 'always_on', remoteParentNotSampled: 'always_off', sampled: true },
+  { upstreamFlags: '00', remoteParentSampled: 'always_on', remoteParentNotSampled: 'always_off', sampled: false },
+  { upstreamFlags: '00', remoteParentSampled: 'always_off', remoteParentNotSampled: 'always_on', sampled: true },
+  { upstreamFlags: '01', remoteParentSampled: 'always_off', remoteParentNotSampled: 'always_on', sampled: false }
+]) {
+  const outFlagsExpected = sampled ? '01' : '00'
+  const desc = `upstream ${upstreamFlags}, local sampled: ${sampled}`
+  test(`outbound traceparent reflects local sampled decision (${desc})`, (t, end) => {
+    helper.unloadAgent(t.nr.agent)
+    const agent = helper.instrumentMockedAgent({
+      opentelemetry: { enabled: true, traces: { enabled: true } },
+      distributed_tracing: {
+        sampler: {
+          remote_parent_sampled: remoteParentSampled,
+          remote_parent_not_sampled: remoteParentNotSampled
+        }
+      }
+    })
+    t.nr.agent = agent
+    const tracer = otel.trace.getTracer('hello-world', '1.2.3')
+
+    const { ctx, traceId } = setupDtHeaders(agent, { flags: upstreamFlags })
+    const attributes = {
+      [ATTR_HTTP_URL]: 'http://newrelic.com/foo/bar',
+      [ATTR_URL_SCHEME]: 'http',
+      [ATTR_SERVER_ADDRESS]: 'newrelic.com',
+      [ATTR_SERVER_PORT]: 80,
+      [ATTR_HTTP_METHOD]: 'GET',
+      [ATTR_URL_PATH]: '/foo/bar',
+      [ATTR_HTTP_ROUTE]: '/foo/:param'
+    }
+
+    tracer.startActiveSpan('http-test', { kind: otel.SpanKind.SERVER, attributes }, ctx, (span) => {
+      const tx = agent.getTransaction()
+      const headers = {}
+      otel.propagation.inject(otel.context.active(), headers)
+
+      assert.equal(tx.sampled, sampled)
+      const [, outTraceId, outSpanId, outFlags] = headers.traceparent.split('-')
+      assert.equal(outTraceId, traceId, 'trace id is propagated')
+      assert.equal(outSpanId, span.spanContext().spanId, 'parent id is the active span')
+      assert.equal(outFlags, outFlagsExpected, 'sampled flag matches local decision')
+      // The sampled field is the 7th hyphen-delimited value of the NR tracestate.
+      const tracestateSampled = headers.tracestate.split('=')[1].split('-')[6]
+      assert.equal(tracestateSampled, sampled ? '1' : '0')
+
+      span.end()
+      end()
+    })
+  })
+}
+
+function setupDtHeaders(agent, { flags = '01' } = {}) {
   agent.config.trusted_account_key = 1
   agent.config.primary_application_id = 2
   agent.config.account_id = 1
   const spanId = '00f067aa0ba902b7'
   const traceId = '00015f9f95352ad550284c27c5d3084c'
-  const traceparent = `00-${traceId}-${spanId}-01`
-  const tracestate = `1@nr=0-0-1-2827902-7d3efb1b173fecfa-e8b91a159289ff74-1-1.23456-${Date.now()}`
+  const traceparent = `00-${traceId}-${spanId}-${flags}`
+  const tracestate = `1@nr=0-0-1-2827902-7d3efb1b173fecfa-e8b91a159289ff74-${flags === '01' ? 1 : 0}-1.23456-${Date.now()}`
 
   const headers = {
     traceparent,
