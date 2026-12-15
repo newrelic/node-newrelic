@@ -16,6 +16,7 @@ const VALID_PORT = '443'
 
 test('should be true when config true', () => {
   const conf = Config.initialize({
+    logging: { filepath: 'null' },
     serverless_mode: {
       enabled: true
     }
@@ -26,6 +27,7 @@ test('should be true when config true', () => {
 test('serverless_mode via configuration input', async (t) => {
   await t.test('should explicitly disable infinite tracing', () => {
     const config = Config.initialize({
+      logging: { filepath: 'null' },
       serverless_mode: { enabled: true },
       infinite_tracing: {
         trace_observer: {
@@ -42,6 +44,7 @@ test('serverless_mode via configuration input', async (t) => {
     'should explicitly disable native_metrics when serverless mode disabled explicitly',
     () => {
       const config = Config.initialize({
+        logging: { filepath: 'null' },
         serverless_mode: {
           enabled: false
         },
@@ -55,6 +58,7 @@ test('serverless_mode via configuration input', async (t) => {
 
   await t.test('should enable native_metrics when serverless mode disabled explicitly', () => {
     const config = Config.initialize({
+      logging: { filepath: 'null' },
       serverless_mode: {
         enabled: false
       }
@@ -64,6 +68,7 @@ test('serverless_mode via configuration input', async (t) => {
 
   await t.test('should disable native_metrics when serverless mode enabled explicitly', () => {
     const config = Config.initialize({
+      logging: { filepath: 'null' },
       serverless_mode: {
         enabled: true
       }
@@ -73,6 +78,7 @@ test('serverless_mode via configuration input', async (t) => {
 
   await t.test('should enable native_metrics when both enabled explicitly', () => {
     const config = Config.initialize({
+      logging: { filepath: 'null' },
       serverless_mode: { enabled: true },
       virtual_machine: {
         collect_metrics: { enabled: true }
@@ -84,6 +90,7 @@ test('serverless_mode via configuration input', async (t) => {
 
   await t.test('should set DT config settings while in serverless_mode', () => {
     const config = Config.initialize({
+      logging: { filepath: 'null' },
       account_id: '1234',
       primary_application_id: '2345',
       serverless_mode: { enabled: true }
@@ -97,7 +104,8 @@ test('serverless_mode via configuration input', async (t) => {
     const config = Config.initialize({
       account_id: '1234',
       primary_application_id: '2345',
-      trusted_account_key: '3456'
+      trusted_account_key: '3456',
+      logging: { filepath: 'null' },
     })
 
     assert.equal(config.account_id, null)
@@ -107,6 +115,7 @@ test('serverless_mode via configuration input', async (t) => {
 
   await t.test('should default logging to disabled', () => {
     const config = Config.initialize({
+      logging: { filepath: 'null' },
       serverless_mode: { enabled: true }
     })
 
@@ -116,7 +125,7 @@ test('serverless_mode via configuration input', async (t) => {
   await t.test('should allow logging to be enabled from configuration input', () => {
     const config = Config.initialize({
       serverless_mode: { enabled: true },
-      logging: { enabled: true }
+      logging: { enabled: true, filepath: 'null' }
     })
     assert.equal(config.logging.enabled, true)
   })
@@ -127,7 +136,8 @@ test('serverless_mode via configuration input', async (t) => {
     }
 
     const envVariables = {
-      NEW_RELIC_LOG_ENABLED: true
+      NEW_RELIC_LOG_ENABLED: true,
+      NEW_RELIC_LOG: 'null'
     }
 
     idempotentEnv(envVariables, inputConfig, (config) => {
@@ -427,6 +437,7 @@ test('plugins.native_metrics.enabled takes precedence over virtual_machine.colle
 
   await t.test('should enable when old is true and new is false via config', () => {
     const config = Config.initialize({
+      logging: { filepath: 'null' },
       serverless_mode: { enabled: true },
       plugins: {
         native_metrics: { enabled: true }
@@ -441,6 +452,7 @@ test('plugins.native_metrics.enabled takes precedence over virtual_machine.colle
 
   await t.test('should disable when old is false and new is true via config', () => {
     const config = Config.initialize({
+      logging: { filepath: 'null' },
       serverless_mode: { enabled: true },
       plugins: {
         native_metrics: { enabled: false }
@@ -488,6 +500,7 @@ test('plugins.native_metrics.enabled takes precedence over virtual_machine.colle
 test('when distributed_tracing manually set in serverless_mode', async (t) => {
   await t.test('disables DT if missing required account_id', () => {
     const config = Config.initialize({
+      logging: { filepath: 'null' },
       distributed_tracing: { enabled: true },
       serverless_mode: {
         enabled: true
@@ -499,6 +512,7 @@ test('when distributed_tracing manually set in serverless_mode', async (t) => {
 
   await t.test('disables DT when DT set to false', () => {
     const config = Config.initialize({
+      logging: { filepath: 'null' },
       distributed_tracing: { enabled: false },
       serverless_mode: {
         enabled: true
@@ -511,6 +525,7 @@ test('when distributed_tracing manually set in serverless_mode', async (t) => {
     const config = Config.initialize({
       account_id: '1234',
       distributed_tracing: { enabled: false },
+      logging: { filepath: 'null' },
       serverless_mode: {
         enabled: true
       }
@@ -536,11 +551,15 @@ test('application_logging in serverless_mode', async (t) => {
   }
 
   await t.test('is disabled by default', () => {
-    assertAllDisabled(Config.initialize({ serverless_mode: { enabled: true } }))
+    assertAllDisabled(Config.initialize({
+      logging: { filepath: 'null' },
+      serverless_mode: { enabled: true }
+    }))
   })
 
   await t.test('is disabled when explicitly enabled via config', () => {
     const config = Config.initialize({
+      logging: { filepath: 'null' },
       serverless_mode: { enabled: true },
       application_logging: { enabled: true }
     })
@@ -559,7 +578,10 @@ test('application_logging in serverless_mode', async (t) => {
   })
 
   await t.test('is not changed when serverless_mode is disabled', () => {
-    const config = Config.initialize({ serverless_mode: { enabled: false } })
+    const config = Config.initialize({
+      logging: { filepath: 'null' },
+      serverless_mode: { enabled: false }
+    })
     assert.equal(config.application_logging.enabled, true)
     assert.equal(config.application_logging.forwarding.enabled, true)
   })

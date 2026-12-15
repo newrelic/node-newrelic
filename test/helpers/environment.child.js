@@ -4,5 +4,7 @@
  */
 
 'use strict'
+// We don't need logging for this test.
+process.env.NEW_RELIC_LOG_ENABLED = 'false'
 require('../..') // require newrelic
 process.exit(0)

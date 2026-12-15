@@ -5,6 +5,11 @@
 
 'use strict'
 
+// These tests construct configuration objects that will default to
+// writing a log file into the current working directory. This is not
+// necessary for the tests, so we disable them.
+process.env.NEW_RELIC_LOG_ENABLED = 'false'
+
 const test = require('node:test')
 const assert = require('node:assert')
 const Config = require('../../../lib/config')

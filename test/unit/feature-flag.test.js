@@ -117,7 +117,7 @@ test('should warn if released flags are still in config', () => {
     },
     warnOnce() {}
   }
-  const config = new Config({}, { logger })
+  const config = new Config({ logging: { filepath: 'null' } }, { logger })
   config.feature_flag.released = true
   config.validateFlags()
   assert.equal(called, true)
@@ -136,7 +136,7 @@ test('should warn if unreleased flags are still in config', () => {
     },
     warnOnce() {}
   }
-  const config = new Config({}, { logger })
+  const config = new Config({ logging: { filepath: 'null' } }, { logger })
   config.feature_flag.unreleased = true
   config.validateFlags()
   assert.equal(called, true)

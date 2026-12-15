@@ -90,7 +90,13 @@ helper.loadMockedAgent = function loadMockedAgent(conf, setState = true) {
 
   // agent needs a 'real' configuration
   const configurator = require('../../lib/config')
-  const config = configurator.createInstance(conf)
+  const inputConfig = Object.prototype.toString.call(conf) === '[object AgentConfig]'
+    ? conf
+    : Object.assign(
+      { logging: { filepath: 'null' } },
+      conf
+    )
+  const config = configurator.createInstance(inputConfig)
   // stub applications
   config.applications = () => ['New Relic for Node.js tests']
 
@@ -519,11 +525,15 @@ helper.makeRequest = (url, options, callback) => {
  * Set up an unref'd loop to execute tasks that are added
  * via helper.runOutOfContext
  */
-helper.outOfContextQueueInterval = setInterval(() => {
-  while (tasks.length) {
-    tasks.pop()()
-  }
-}, 25).unref()
+helper.outOfContextQueueInterval = setInterval(
+  () => {
+    while (tasks.length) {
+      tasks.pop()()
+    }
+    helper.outOfContextQueueInterval.unref()
+  },
+  25
+)
 
 /**
  * Adds a function to the outOfContext interval
@@ -532,6 +542,7 @@ helper.outOfContextQueueInterval = setInterval(() => {
  * @param {Function} fn to execute
  */
 helper.runOutOfContext = function runOutOfContext(fn) {
+  helper.outOfContextQueueInterval.ref()
   tasks.push(fn)
 }
 

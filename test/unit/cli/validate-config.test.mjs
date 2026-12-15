@@ -3,6 +3,11 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+// These tests construct configuration objects that will default to
+// writing a log file into the current working directory. This is not
+// necessary for the tests, so we disable them.
+process.env.NEW_RELIC_LOG_ENABLED = 'false'
+
 import test from 'node:test'
 import assert from 'node:assert'
 import { execFile } from 'node:child_process'
