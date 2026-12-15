@@ -14,6 +14,9 @@ module.exports = (sandbox = sinon) => {
     debug: sandbox.stub(),
     warn: sandbox.stub(),
     error: sandbox.stub(),
-    child: sandbox.stub().returnsThis()
+    child: sandbox.stub().returnsThis(),
+    applyAgentConfig: sandbox.stub(),
+    configure: sandbox.stub(),
+    setDestination: sandbox.stub()
   }
 }

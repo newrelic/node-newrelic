@@ -176,6 +176,15 @@ class Bootstrap {
       const configLoader = this.#configLoader ?? require('./lib/config/index.js')
       const config = configLoader.getOrCreateInstance()
 
+      this.#logger.applyAgentConfig(config || {
+        logging: {
+          // If the `config` object is nullish, then we are going to end up
+          // logging errors and not starting the agent. So send all of the
+          // logs collected so far, and any yet to come, to `stderr`.
+          filepath: 'stderr'
+        }
+      })
+
       if (!config) {
         this.#logger.info('No configuration detected. Not starting.')
       } else if (!config.agent_enabled) {
