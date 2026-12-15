@@ -18,7 +18,7 @@ test('undici instrumentation', async function (t) {
   t.beforeEach(function(ctx) {
     const sandbox = sinon.createSandbox()
     const loggerMock = require('../../mocks/logger')(sandbox)
-    const agent = helper.loadMockedAgent()
+    const agent = helper.loadMockedAgent({ span_events: { attributes: { include: ['request.parameters.*'] } } })
     agent.config.distributed_tracing.enabled = false
     agent.config.encoding_key = 'encKey'
     const logger = loggerMock

@@ -14,7 +14,7 @@ const assertSegments = require('#testlib/custom-assertions/assert-segments.js')
 const { startServer, defaultRoutesHandler } = require('#testlib/local-server.js')
 
 test.beforeEach(async (ctx) => {
-  const agent = helper.instrumentMockedAgent()
+  const agent = helper.instrumentMockedAgent({ span_events: { attributes: { include: ['request.parameters.*'] } } })
   const { server, port } = await startServer(defaultRoutesHandler)
   const HOST = `localhost:${port}`
   const PORT = port
