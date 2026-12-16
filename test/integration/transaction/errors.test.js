@@ -11,7 +11,7 @@ const helper = require('../../lib/agent_helper')
 const API = require('../../../api')
 
 test.beforeEach((ctx) => {
-  const agent = helper.instrumentMockedAgent()
+  const agent = helper.instrumentMockedAgent({ allow_all_headers: true })
   const api = new API(agent)
   const http = require('http')
   ctx.nr = {
