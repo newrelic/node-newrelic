@@ -162,6 +162,7 @@
     "bench": "node ./bin/run-bench.js",
     "bump:config-schema": "node ./.fleetControl/schemaGeneration/bump-schema-version.js --write",
     "check-circular-deps": "node ./bin/check-circular-deps.js",
+    "check:logs": "./bin/check-leftover-logs.sh",
     "docker-env": "./bin/docker-env-vars.sh",
     "docs": "rm -rf ./out && NODE_OPTIONS='--max-old-space-size=12288' jsdoc -c ./jsdoc-conf.js --private",
     "generate:config-validator": "node ./bin/generate-config-validator.js",
