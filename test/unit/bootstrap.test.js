@@ -324,6 +324,49 @@ test('startup gating', async (t) => {
   )
 })
 
+test('logger finalization', async (t) => {
+  t.beforeEach(setup)
+
+  t.afterEach((ctx) => {
+    ctx.nr.sandbox.restore()
+  })
+
+  await t.test('should apply the loaded config to the logger', (t) => {
+    const { loggerMock, mockConfig } = t.nr
+    t.nr.bootstrap.initialize()
+
+    assert.equal(loggerMock.applyAgentConfig.callCount, 1)
+    assert.equal(loggerMock.applyAgentConfig.args[0][0], mockConfig)
+  })
+
+  await t.test('should send logs to stderr when no config is detected', (t) => {
+    const { loggerMock } = t.nr
+    t.nr.configMock.getOrCreateInstance.returns(null)
+    t.nr.bootstrap.initialize()
+
+    assert.equal(loggerMock.applyAgentConfig.callCount, 1)
+    assert.deepStrictEqual(
+      loggerMock.applyAgentConfig.args[0][0],
+      { logging: { filepath: 'stderr' } }
+    )
+  })
+
+  await t.test('should apply the config before logging that the agent is not starting', (t) => {
+    const { loggerMock } = t.nr
+    t.nr.configMock.getOrCreateInstance.returns({ agent_enabled: false, logging: {} })
+    t.nr.bootstrap.initialize()
+
+    const disabledLog = loggerMock.info
+      .getCalls()
+      .find((call) => call.args[0] === 'Module disabled in configuration. Not starting.')
+    assert.ok(disabledLog, 'should log that the agent is disabled')
+    assert.ok(
+      loggerMock.applyAgentConfig.firstCall.calledBefore(disabledLog),
+      'should finalize the logger first'
+    )
+  })
+})
+
 test('agent creation', async (t) => {
   t.beforeEach((ctx) => {
     setup(ctx)
