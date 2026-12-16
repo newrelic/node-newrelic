@@ -18,7 +18,7 @@ const HTTP_ATTRS = require('#testlib/fixtures.js').httpAttributes
 const tempRemoveListeners = require('#testlib/temp-remove-listeners.js')
 
 test.beforeEach((ctx) => {
-  const agent = helper.instrumentMockedAgent()
+  const agent = helper.instrumentMockedAgent({ allow_all_headers: true })
   ctx.nr = {
     agent
   }
