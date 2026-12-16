@@ -344,6 +344,19 @@ test('destination tracking', async (t) => {
     )
   })
 
+  await t.test('should end the no-op stream it created when it is replaced', (t) => {
+    const { logger } = t.nr
+    let nullStream
+    logger.pipe = (p) => { nullStream ??= p }
+
+    logger.setDestination({ filepath: 'null' })
+    assert.ok(nullStream instanceof Writable, 'should create a no-op stream')
+    assert.equal(nullStream.writableEnded, false)
+
+    logger.setDestination({ filepath: 'stdout' })
+    assert.equal(nullStream.writableEnded, true, 'should end the no-op stream it created')
+  })
+
   await t.test('should not end a provided stream when it is replaced', (t) => {
     const { logger } = t.nr
     const stream = new Writable({ write(_, __, cb) { cb() } })
