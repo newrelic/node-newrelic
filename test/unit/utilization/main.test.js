@@ -295,8 +295,9 @@ describe('getVendors', () => {
     const PAUSE_ID = '34e406d3c206e1469c51a98c8fbe9cf487dad404898902abfba28d3514b48709'
     const APP_ID = '47c6f6bfab5fa88961154e82121c2ce8a5efb5a76e28cde00feff3355164bb99'
 
-    function getDockerVendors(agent, { docker, ecs }) {
+    function getDockerVendors(agent, { docker, ecs, logger }) {
       return getVendors(agent, {
+        logger,
         vendorDataFuncs: {
           docker(agentArg, cb) {
             cb(null, docker)
@@ -342,6 +343,25 @@ describe('getVendors', () => {
         assert.deepStrictEqual(vendors.docker, { id: PAUSE_ID })
       })
     }
+
+    test('logs which branch was selected', async (ctx) => {
+      const { agent } = ctx.nr
+      const traces = []
+      const logger = { trace: (...args) => traces.push(args), info() {}, error() {} }
+
+      await getDockerVendors(agent, { docker: { id: PAUSE_ID }, ecs: { ecsDockerId: APP_ID }, logger })
+      assert.equal(hasLog(traces, [{ utilization: 'ecs' }, 'Using the ECS DockerId as the docker id.']), true)
+
+      traces.length = 0
+      await getDockerVendors(agent, { docker: { id: PAUSE_ID }, ecs: { ecsDockerId: 'not-hex' }, logger })
+      assert.equal(
+        hasLog(traces, [
+          { utilization: 'ecs' },
+          'ECS DockerId is not a 64-char lowercase hex id, keeping the docker id found on disk.'
+        ]),
+        true
+      )
+    })
 
     test('keeps file id when ECS info is missing', async (ctx) => {
       const { agent } = ctx.nr
