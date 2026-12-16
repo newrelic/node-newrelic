@@ -8,8 +8,11 @@
 # No `.log` files are tracked in the repository, and CI starts from a clean
 # checkout, so any found after the tests have run were written by them. Each
 # one is reported as a GitHub Actions error annotation.
+#
+# The security agent writes its own logs under `nr-security-home`, which is
+# expected when it is enabled, so that directory is skipped.
 
-leftovers=$(find . -name '*.log' -type f -not -path '*/node_modules/*' | sort)
+leftovers=$(find . -name '*.log' -type f -not -path '*/node_modules/*' -not -path '*/nr-security-home/*' | sort)
 
 if [ -z "$leftovers" ]; then
   echo "No leftover log files."
