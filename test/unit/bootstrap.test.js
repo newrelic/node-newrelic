@@ -22,7 +22,48 @@ test('loader metrics', async (t) => {
 
   t.afterEach((ctx) => {
     process.execArgv = []
+    delete process.env.NODE_OPTIONS
     ctx.nr.sandbox.restore()
+  })
+
+  await t.test('should detect preload via NODE_OPTIONS', (t) => {
+    process.env.NODE_OPTIONS = '--require newrelic'
+    const api = t.nr.bootstrap.initialize()
+    const metricCall = api.agent.metrics.getOrCreateMetric
+
+    assert.equal(metricCall.args.length, 1)
+    assert.equal(metricCall.args[0][0], 'Supportability/Features/CJS/Preload')
+  })
+
+  for (const opts of ['--import newrelic/esm-loader.mjs', '--import=newrelic/esm-loader.mjs']) {
+    await t.test(`should detect esm loader via NODE_OPTIONS (${opts})`, (t) => {
+      process.env.NODE_OPTIONS = opts
+      const api = t.nr.bootstrap.initialize()
+      const metricCall = api.agent.metrics.getOrCreateMetric
+
+      assert.equal(metricCall.args.length, 2)
+      assert.equal(metricCall.args[0][0], 'Supportability/Features/ESM/Loader')
+      assert.equal(metricCall.args[1][0], 'Supportability/Features/CJS/Require')
+    })
+  }
+
+  await t.test('should combine NODE_OPTIONS and execArgv', (t) => {
+    process.env.NODE_OPTIONS = '--require newrelic'
+    process.execArgv = ['--import', 'newrelic/esm-loader.mjs']
+    const api = t.nr.bootstrap.initialize()
+    const metricCall = api.agent.metrics.getOrCreateMetric
+
+    assert.equal(metricCall.args.length, 2)
+    assert.equal(metricCall.args[0][0], 'Supportability/Features/CJS/Preload')
+    assert.equal(metricCall.args[1][0], 'Supportability/Features/ESM/Loader')
+  })
+
+  await t.test('should handle quoted NODE_OPTIONS values', (t) => {
+    process.env.NODE_OPTIONS = '--max-old-space-size=512 "--require" "newrelic"'
+    const api = t.nr.bootstrap.initialize()
+    const metricCall = api.agent.metrics.getOrCreateMetric
+
+    assert.equal(metricCall.args[0][0], 'Supportability/Features/CJS/Preload')
   })
 
   await t.test('should load preload metric when agent is loaded via -r', (t) => {
@@ -32,6 +73,27 @@ test('loader metrics', async (t) => {
 
     assert.equal(metricCall.args.length, 1)
     assert.equal(metricCall.args[0][0], 'Supportability/Features/CJS/Preload')
+  })
+
+  const requireForms = [['--require', 'newrelic'], ['--require=newrelic']]
+  for (const execArgv of requireForms) {
+    await t.test(`should load preload metric when agent is loaded via ${execArgv.join(' ')}`, (t) => {
+      process.execArgv = execArgv
+      const api = t.nr.bootstrap.initialize()
+      const metricCall = api.agent.metrics.getOrCreateMetric
+
+      assert.equal(metricCall.args.length, 1)
+      assert.equal(metricCall.args[0][0], 'Supportability/Features/CJS/Preload')
+    })
+  }
+
+  await t.test('should not load preload metric if --require=<value> is not newrelic', (t) => {
+    process.execArgv = ['--require=some-cool-lib']
+    const api = t.nr.bootstrap.initialize()
+    const metricCall = api.agent.metrics.getOrCreateMetric
+
+    assert.equal(metricCall.args.length, 1)
+    assert.equal(metricCall.args[0][0], 'Supportability/Features/CJS/Require')
   })
 
   await t.test('should not load preload metric if -r is present but is not newrelic', (t) => {
@@ -66,28 +128,50 @@ test('loader metrics', async (t) => {
     }
   )
 
-  await t.test(
-    'should load preload and require metric if is esm loader and -r to load agent',
-    (t) => {
-      process.execArgv = [
-        '--loader',
-        'newrelic/esm-loader.mjs',
-        '-r',
-        'newrelic'
-      ]
+  const esmOpts = ['--import', '--loader', '--experimental-loader']
+  for (const esmOpt of esmOpts) {
+    await t.test(
+      `should load preload and require metric if is esm loader(${esmOpt}) and -r to load agent`,
+      (t) => {
+        process.execArgv = [
+          esmOpt,
+          'newrelic/esm-loader.mjs',
+          '-r',
+          'newrelic'
+        ]
+        const api = t.nr.bootstrap.initialize()
+        const metricCall = api.agent.metrics.getOrCreateMetric
+
+        assert.equal(metricCall.args.length, 2)
+        assert.equal(metricCall.args[0][0], 'Supportability/Features/ESM/Loader')
+        assert.equal(metricCall.args[1][0], 'Supportability/Features/CJS/Preload')
+        assert.match(
+          t.nr.loggerMock.debug.args[4][1],
+          new RegExp(`node ${esmOpt} newrelic/esm-loader.mjs -r newrelic.*bootstrap\\.test\\.js`),
+          'should log how the agent is called'
+        )
+      }
+    )
+
+    await t.test(`should detect esm loader when using the equals form (${esmOpt}=)`, (t) => {
+      process.execArgv = [`${esmOpt}=newrelic/esm-loader.mjs`]
       const api = t.nr.bootstrap.initialize()
       const metricCall = api.agent.metrics.getOrCreateMetric
 
       assert.equal(metricCall.args.length, 2)
       assert.equal(metricCall.args[0][0], 'Supportability/Features/ESM/Loader')
-      assert.equal(metricCall.args[1][0], 'Supportability/Features/CJS/Preload')
-      assert.match(
-        t.nr.loggerMock.debug.args[4][1],
-        /node --loader newrelic\/esm-loader.mjs -r newrelic.*bootstrap\.test\.js/,
-        'should log how the agent is called'
-      )
-    }
-  )
+      assert.equal(metricCall.args[1][0], 'Supportability/Features/CJS/Require')
+    })
+  }
+
+  await t.test('should not detect esm loader when the equals form points elsewhere', (t) => {
+    process.execArgv = ['--import=some-other-loader.mjs']
+    const api = t.nr.bootstrap.initialize()
+    const metricCall = api.agent.metrics.getOrCreateMetric
+
+    assert.equal(metricCall.args.length, 1)
+    assert.equal(metricCall.args[0][0], 'Supportability/Features/CJS/Require')
+  })
 
   await t.test(
     'should load preload and require metric if esm loader and require  of agent',
