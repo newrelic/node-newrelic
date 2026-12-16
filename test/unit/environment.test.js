@@ -100,6 +100,11 @@ test('Node version', (t) => {
   assert.ok(find(settings, 'Node.js version'), 'should know the Node.js version')
 })
 
+test('OpenSSL version', (t) => {
+  const { settings } = t.nr
+  assert.strictEqual(find(settings, 'OpenSSL version'), process.versions.openssl)
+})
+
 test('Node environment', () => {
   // expected to be run when NODE_ENV is unset
   assert.ok(environment.get('NODE_ENV').length === 0, 'should not find a value for NODE_ENV')
