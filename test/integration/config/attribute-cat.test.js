@@ -5,11 +5,6 @@
 
 'use strict'
 
-// These tests load mocked agents whose configuration will default to
-// writing a log file into the current working directory. This is not
-// necessary for the tests, so we disable logging.
-process.env.NEW_RELIC_LOG_ENABLED = 'false'
-
 const test = require('node:test')
 const tspl = require('@matteo.collina/tspl')
 

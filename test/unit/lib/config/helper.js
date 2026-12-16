@@ -61,13 +61,6 @@ function idempotentEnv(envConfig, initialConfig, callback) {
     process.env[key] = envConfig[key]
   })
   try {
-    // We don't need to generate a log file in the current working directory
-    // when the test is not specifically testing the filepath.
-    if (!initialConfig?.logging) {
-      initialConfig.logging = { filepath: 'null' }
-    } else if (!initialConfig.logging.filepath) {
-      initialConfig.logging.filepath = 'null'
-    }
     const loggerInstance = new TestConfigLogger()
     const tc = Config.initialize(initialConfig, { logger: loggerInstance })
     callback(tc, loggerInstance)
