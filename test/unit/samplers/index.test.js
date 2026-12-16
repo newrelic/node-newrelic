@@ -5,11 +5,6 @@
 
 'use strict'
 
-// These tests load mocked agents whose configuration will default to
-// writing a log file into the current working directory. This is not
-// necessary for the tests, so we disable logging.
-process.env.NEW_RELIC_LOG_ENABLED = 'false'
-
 const test = require('node:test')
 const assert = require('node:assert')
 const helper = require('../../lib/agent_helper')
@@ -22,8 +17,7 @@ const AlwaysOffSampler = require('#agentlib/samplers/always-off-sampler.js')
 const TraceIdRatioBasedSampler = require('#agentlib/samplers/ratio-based-sampler.js')
 
 function beforeEach(ctx) {
-  const config = Config.createInstance({})
-  ctx.nr = { agent: helper.loadMockedAgent(config) }
+  ctx.nr = { agent: helper.loadMockedAgent({}) }
 }
 
 function afterEach(ctx) {
