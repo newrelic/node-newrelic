@@ -2134,7 +2134,7 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ### import-in-the-middle
 
-This product includes source derived from [import-in-the-middle](https://github.com/nodejs/import-in-the-middle) ([v3.7.1](https://github.com/nodejs/import-in-the-middle/tree/v3.7.1)), distributed under the [Apache-2.0 License](https://github.com/nodejs/import-in-the-middle/blob/v3.7.1/LICENSE):
+This product includes source derived from [import-in-the-middle](https://github.com/nodejs/import-in-the-middle) ([v3.7.2](https://github.com/nodejs/import-in-the-middle/tree/v3.7.2)), distributed under the [Apache-2.0 License](https://github.com/nodejs/import-in-the-middle/blob/v3.7.2/LICENSE):
 
 ```
                                  Apache License
@@ -4313,7 +4313,7 @@ SOFTWARE.
 
 ### eslint-plugin-jsdoc
 
-This product includes source derived from [eslint-plugin-jsdoc](https://github.com/gajus/eslint-plugin-jsdoc) ([v65.8.0](https://github.com/gajus/eslint-plugin-jsdoc/tree/v65.8.0)), distributed under the [BSD-3-Clause License](https://github.com/gajus/eslint-plugin-jsdoc/blob/v65.8.0/LICENSE):
+This product includes source derived from [eslint-plugin-jsdoc](https://github.com/gajus/eslint-plugin-jsdoc) ([v65.8.2](https://github.com/gajus/eslint-plugin-jsdoc/tree/v65.8.2)), distributed under the [BSD-3-Clause License](https://github.com/gajus/eslint-plugin-jsdoc/blob/v65.8.2/LICENSE):
 
 ```
 Copyright (c) 2018, Gajus Kuizinas (http://gajus.com/)
@@ -4345,7 +4345,7 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ### eslint
 
-This product includes source derived from [eslint](https://github.com/eslint/eslint) ([v10.16.0](https://github.com/eslint/eslint/tree/v10.16.0)), distributed under the [MIT License](https://github.com/eslint/eslint/blob/v10.16.0/LICENSE):
+This product includes source derived from [eslint](https://github.com/eslint/eslint) ([v10.17.0](https://github.com/eslint/eslint/tree/v10.17.0)), distributed under the [MIT License](https://github.com/eslint/eslint/blob/v10.17.0/LICENSE):
 
 ```
 Copyright OpenJS Foundation and other contributors, <www.openjsf.org>
@@ -4437,7 +4437,7 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ### got
 
-This product includes source derived from [got](https://github.com/sindresorhus/got) ([v16.3.1](https://github.com/sindresorhus/got/tree/v16.3.1)), distributed under the [MIT License](https://github.com/sindresorhus/got/blob/v16.3.1/license):
+This product includes source derived from [got](https://github.com/sindresorhus/got) ([v16.3.2](https://github.com/sindresorhus/got/tree/v16.3.2)), distributed under the [MIT License](https://github.com/sindresorhus/got/blob/v16.3.2/license):
 
 ```
 MIT License
