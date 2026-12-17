@@ -216,6 +216,27 @@ test('applyAgentConfig', async (t) => {
     assert.equal(configureOptions.auditLogging, true)
   })
 
+  await t.test('should apply audit logging to the logger and its children', (t) => {
+    const { logger } = t.nr
+    const child = logger.child({ component: 'test' })
+    assert.equal(logger.auditEnabled(), false)
+
+    logger.applyAgentConfig({
+      logging: {
+        enabled: true,
+        filepath: 'null',
+        level: 'info'
+      },
+      audit_log: {
+        enabled: true
+      }
+    })
+
+    assert.equal(logger.traceEnabled(), false)
+    assert.equal(logger.auditEnabled(), true)
+    assert.equal(child.auditEnabled(), true)
+  })
+
   await t.test('should not set a destination when logging is disabled', (t) => {
     const { logger } = t.nr
     let configureOptions
