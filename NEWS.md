@@ -7,13 +7,18 @@
 #### Security improvements
 
 * Updated default behavior for outgoing query parameter collection ([#4590](https://github.com/newrelic/node-newrelic/pull/4590)) ([85ea25f](https://github.com/newrelic/node-newrelic/commit/85ea25f7cbbe040a9a2311306313633d5fa8da78))
-    * * To help prevent the unintended capture of sensitive data or PII in HTTP query strings for outgoing requests, the agent will also no longer automatically capture query string parameters as `request.parameters` attributes for those outgoing requests (requests being made from the application). The behavior for capturing query strings for incoming requests (requests being made to the application) is unchanged.  * To capture all query string parameters (both incoming and outgoing): Update the `attributes.include` allow list to include the list of parameters that you would like to be captured. 
+    * To help prevent the unintended capture of sensitive data or PII in HTTP query strings for outgoing requests, the agent will also no longer automatically capture query string parameters as `request.parameters` attributes for those outgoing requests (requests being made from the application). The behavior for capturing query strings for incoming requests (requests being made to the application) is unchanged.  
+    * To capture all query string parameters (both incoming and outgoing): Update the `attributes.include` allow list to include the list of parameters that you would like to be captured. 
+* Updated sample configuration for HTTP request header collection (allow_all_headers) ([#4592](https://github.com/newrelic/node-newrelic/pull/4592)) ([f84b02a](https://github.com/newrelic/node-newrelic/commit/f84b02aa63d5e7695a986897a7cffb0e78f2e65e))
+    * To help prevent the unintended capture of sensitive data or personally identifiable information (PII) in HTTP request headers, the default value for `allow_all_headers` in the sample `newrelic.js` configuration file was removed so that it defaults to false.
+    * Impact on new installations: Clean installations of this version (and later) that copy the provided `newrelic.js` configuration file will no longer collect HTTP request headers, except for those explicitly permitted in the configuration.
+    * Impact on upgrades: Upgrading an existing installation via NPM will preserve your existing `newrelic.js` configuration file and will not overwrite your current `allow_all_headers` setting or change any behavior in your application. If you are upgrading and wish to disable broad header collection, you must manually set `allow_all_headers: false` (or leave it unset) in your configuration file. 
+
 
 #### Documentation
 
 * Added note on OTEL metrics export retries ([#4571](https://github.com/newrelic/node-newrelic/pull/4571)) ([c00f701](https://github.com/newrelic/node-newrelic/commit/c00f7018cb8b36fe60a64194f97dafe908fb7dcb))
 * Updated compatibility report ([#4588](https://github.com/newrelic/node-newrelic/pull/4588)) ([477ff54](https://github.com/newrelic/node-newrelic/commit/477ff5486d5160a22383badd9ee74e7ebc291466))
-* Updated sample `newrelic.js` to no longer recommend `allow_all_headers: true` ([#4592](https://github.com/newrelic/node-newrelic/pull/4592)) ([f84b02a](https://github.com/newrelic/node-newrelic/commit/f84b02aa63d5e7695a986897a7cffb0e78f2e65e))
 
 #### Tests
 
