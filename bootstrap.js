@@ -21,6 +21,8 @@ const workerThreads = require('node:worker_threads')
 class Bootstrap {
   #agent
   #logger
+  // Whether the logger has been given its final configuration and destination.
+  #loggerFinalized = false
 
   // State.
   #cache
@@ -176,9 +178,10 @@ class Bootstrap {
       const configLoader = this.#configLoader ?? require('./lib/config/index.js')
       const config = configLoader.getOrCreateInstance()
 
-      if (!config) {
-        this.#logger.info('No configuration detected. Not starting.')
-      } else if (!config.agent_enabled) {
+      this.#logger.applyAgentConfig(config)
+      this.#loggerFinalized = true
+
+      if (!config.agent_enabled) {
         this.#logger.info('Module disabled in configuration. Not starting.')
       } else if (!config.worker_threads.enabled && !this.#isMainThread) {
         this.#logger.warn(
@@ -202,6 +205,7 @@ class Bootstrap {
         this.#addStartupMetrics()
       }
     } catch (error) {
+      this.#finalizeLoggerOnFailure()
       const message = 'New Relic for Node.js was unable to bootstrap itself due to an error:'
       this.#logger.error(error, message)
 
@@ -302,6 +306,20 @@ class Bootstrap {
     }
 
     return agent
+  }
+
+  /**
+   * Sends the logs to `stderr` when bootstrapping fails before the logger has
+   * been given its final configuration, e.g. on an unsupported Node.js
+   * version. Otherwise, the logs collected so far, and the failure itself,
+   * would stay queued and never be written.
+   */
+  #finalizeLoggerOnFailure() {
+    if (this.#loggerFinalized === true) {
+      return
+    }
+    this.#logger.applyAgentConfig({ logging: { filepath: 'stderr' } })
+    this.#loggerFinalized = true
   }
 
   #initApi() {

@@ -16,6 +16,7 @@ test('loading the application via index.js', { timeout: 15000 }, (t, end) => {
   process.env.NEW_RELIC_HOME = path.join(__dirname, '..')
   process.env.NEW_RELIC_HOST = 'staging-collector.newrelic.com'
   process.env.NEW_RELIC_LICENSE_KEY = license
+  process.env.NEW_RELIC_LOG_ENABLED = 'false'
 
   assert.doesNotThrow(function () {
     const api = require('../../../index.js')

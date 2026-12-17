@@ -98,6 +98,9 @@ jobs:
         run: npm run unit:scripts
       - name: Run Config Schema Unit Tests
         run: npm run unit:config-schema
+      - name: Check for Leftover Log Files
+        if: ${{ !cancelled() }}
+        run: npm run check:logs
 
   unit:
     needs:
@@ -132,6 +135,9 @@ jobs:
         with:
           name: unit-tests-${{ matrix.node-version }}
           path: ./coverage/unit/lcov.info
+      - name: Check for Leftover Log Files
+        if: ${{ !cancelled() }}
+        run: npm run check:logs
 
   integration:
     needs:
@@ -176,6 +182,9 @@ jobs:
         with:
           name: integration-tests-esm-${{ matrix.node-version }}
           path: ./coverage/integration-esm/lcov.info
+      - name: Check for Leftover Log Files
+        if: ${{ !cancelled() }}
+        run: npm run check:logs
 
   # Partition the versioned test suites across shards so the matrix below can
   # run them on separate runners in parallel. Emits a shard list, a
@@ -256,6 +265,9 @@ jobs:
         with:
           name: versioned-tests-${{ matrix.node-version }}-shard-${{ matrix.shard }}
           path: ./coverage/versioned/lcov.info
+      - name: Check for Leftover Log Files
+        if: ${{ !cancelled() }}
+        run: npm run check:logs
       - name: Collect docker logs on failure
         if: failure()
         uses: jwalton/gh-docker-logs@2741064ab9d7af54b0b1ffb6076cf64c16f0220e # v2.2.2

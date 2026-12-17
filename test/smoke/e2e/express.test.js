@@ -15,7 +15,10 @@ const EXIT_TYPES = ['error', 'exit', 'disconnect', 'close']
 const exitHandlers = {}
 
 test('Express e2e request smoke test', (t, end) => {
-  const server = cp.fork(path.join(__dirname, 'express-server'))
+  const server = cp.fork(
+    path.join(__dirname, 'express-server'),
+    { cwd: path.resolve(__dirname) }
+  )
 
   // Bind to the various ways failure could happen
   EXIT_TYPES.forEach((type) => {

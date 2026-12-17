@@ -17,16 +17,6 @@ function sameTransaction(tx1, tx2) {
 }
 
 test('PromiseShim', async (t) => {
-  // ensure the test does not exist before all pending
-  // runOutOfContext tasks are executed
-  helper.outOfContextQueueInterval.ref()
-
-  // unref the runOutOfContext interval
-  // so other tests can run unencumbered
-  t.after(() => {
-    helper.outOfContextQueueInterval.unref()
-  })
-
   function beforeTest(ctx) {
     ctx.nr = {}
     ctx.nr.TestPromise = require('./promise-shim')()

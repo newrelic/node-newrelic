@@ -5,6 +5,11 @@
 
 'use strict'
 
+// These tests load the agent through its bootstrap process, which will
+// default to writing a log file into the current working directory. This is
+// not necessary for the tests, so we disable logging.
+process.env.NEW_RELIC_LOG_ENABLED = 'false'
+
 const test = require('node:test')
 const assert = require('node:assert')
 
@@ -41,7 +46,6 @@ test('index.js', async (t) => {
   })
 
   await t.test('should export the bootstrapped api and cache it', () => {
-    process.env.NEW_RELIC_NO_CONFIG_FILE = 'true'
     process.env.NEW_RELIC_ENABLED = 'false'
 
     const api = require('../../index.js')
