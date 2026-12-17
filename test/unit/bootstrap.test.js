@@ -262,7 +262,7 @@ test('Node.js version checks', async (t) => {
 
   await t.test('should log warning if using an odd version of node', (t) => {
     t.nr.processVersionStub.satisfies.onCall(1).returns(true)
-    t.nr.configMock.getOrCreateInstance.returns(null)
+    t.nr.configMock.getOrCreateInstance.returns({ agent_enabled: false })
     t.nr.bootstrap.initialize()
     assert.equal(t.nr.loggerMock.warn.callCount, 1, 'should log a warning')
     assert.match(
@@ -277,14 +277,6 @@ test('startup gating', async (t) => {
 
   t.afterEach((ctx) => {
     ctx.nr.sandbox.restore()
-  })
-
-  await t.test('should use stub api if no config detected', (t) => {
-    t.nr.configMock.getOrCreateInstance.returns(null)
-    const api = t.nr.bootstrap.initialize()
-    assert.equal(t.nr.loggerMock.info.callCount, 2, 'should log info logs')
-    assert.equal(t.nr.loggerMock.info.args[1][0], 'No configuration detected. Not starting.')
-    assert.equal(api.constructor.name, 'Stub')
   })
 
   await t.test('should use stub api if agent_enabled is false', (t) => {
@@ -322,6 +314,82 @@ test('startup gating', async (t) => {
       assert.ok(api instanceof t.nr.ApiMock)
     }
   )
+})
+
+test('logger finalization', async (t) => {
+  t.beforeEach(setup)
+
+  t.afterEach((ctx) => {
+    ctx.nr.sandbox.restore()
+  })
+
+  await t.test('should apply the loaded config to the logger', (t) => {
+    const { loggerMock, mockConfig } = t.nr
+    t.nr.bootstrap.initialize()
+
+    assert.equal(loggerMock.applyAgentConfig.callCount, 1)
+    assert.equal(loggerMock.applyAgentConfig.args[0][0], mockConfig)
+  })
+
+  await t.test('should send logs to stderr when bootstrap fails before loading config', (t) => {
+    const { loggerMock } = t.nr
+    t.nr.processVersionStub.satisfies.onCall(0).returns(false)
+    t.nr.bootstrap.initialize()
+
+    assert.equal(t.nr.configMock.getOrCreateInstance.callCount, 0, 'should not load config')
+    assert.equal(loggerMock.applyAgentConfig.callCount, 1)
+    assert.deepStrictEqual(
+      loggerMock.applyAgentConfig.args[0][0],
+      { logging: { filepath: 'stderr' } }
+    )
+    assert.equal(loggerMock.error.callCount, 1, 'should log the error')
+    assert.ok(
+      loggerMock.applyAgentConfig.firstCall.calledBefore(loggerMock.error.firstCall),
+      'should finalize the logger before logging the error'
+    )
+  })
+
+  await t.test('should send logs to stderr when applying the config fails', (t) => {
+    const { loggerMock, mockConfig } = t.nr
+    const error = new Error('apply failed')
+    loggerMock.applyAgentConfig.onFirstCall().throws(error)
+    t.nr.bootstrap.initialize()
+
+    assert.equal(loggerMock.applyAgentConfig.callCount, 2)
+    assert.equal(loggerMock.applyAgentConfig.args[0][0], mockConfig)
+    assert.deepStrictEqual(
+      loggerMock.applyAgentConfig.args[1][0],
+      { logging: { filepath: 'stderr' } }
+    )
+    assert.equal(loggerMock.error.callCount, 1, 'should log the error')
+    assert.equal(loggerMock.error.args[0][0], error)
+  })
+
+  await t.test('should keep the configured destination when bootstrap fails afterwards', (t) => {
+    const { loggerMock, mockConfig } = t.nr
+    mockConfig.applications.returns([])
+    t.nr.sandbox.stub(HealthReporter.prototype, 'setStatus')
+    t.nr.bootstrap.initialize()
+
+    assert.equal(loggerMock.error.callCount, 1, 'should log the error')
+    assert.equal(loggerMock.applyAgentConfig.callCount, 1, 'should not finalize again')
+    assert.equal(loggerMock.applyAgentConfig.args[0][0], mockConfig)
+  })
+
+  await t.test('should apply the config before logging that the agent is not starting', (t) => {
+    const { loggerMock } = t.nr
+    t.nr.configMock.getOrCreateInstance.returns({ agent_enabled: false, logging: {} })
+    t.nr.bootstrap.initialize()
+
+    const disabledLog = loggerMock.info
+      .getCalls()
+      .find((call) => call.args[0] === 'Module disabled in configuration. Not starting.')
+    assert.ok(disabledLog, 'should log that the agent is disabled')
+    assert.ok(
+      loggerMock.applyAgentConfig.firstCall.calledBefore(disabledLog),
+      'should finalize the logger first'
+    )
+  })
 })
 
 test('agent creation', async (t) => {

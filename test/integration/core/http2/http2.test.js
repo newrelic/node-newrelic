@@ -16,7 +16,7 @@ const { undiciConnection } = require('#agentlib/symbols.js')
 
 const beforeEach = async (ctx) => {
   const { server, baseUrl, responses, host, port } = await createHttp2ResponseServer()
-  const agent = await helper.instrumentMockedAgent()
+  const agent = await helper.instrumentMockedAgent({ span_events: { attributes: { include: ['request.parameters.*'] } } })
   const http2 = require('node:http2')
 
   ctx.nr = {

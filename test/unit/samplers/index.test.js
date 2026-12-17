@@ -17,8 +17,7 @@ const AlwaysOffSampler = require('#agentlib/samplers/always-off-sampler.js')
 const TraceIdRatioBasedSampler = require('#agentlib/samplers/ratio-based-sampler.js')
 
 function beforeEach(ctx) {
-  const config = Config.createInstance({})
-  ctx.nr = { agent: helper.loadMockedAgent(config) }
+  ctx.nr = { agent: helper.loadMockedAgent({}) }
 }
 
 function afterEach(ctx) {

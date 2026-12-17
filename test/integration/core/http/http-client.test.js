@@ -26,7 +26,7 @@ const PORT = 8890
 
 test('external requests', async function (t) {
   t.beforeEach((ctx) => {
-    const agent = helper.instrumentMockedAgent()
+    const agent = helper.instrumentMockedAgent({ span_events: { attributes: { include: ['request.parameters.*'] } } })
     const http = require('http')
     ctx.nr = {
       agent,
@@ -371,7 +371,7 @@ function getSpanAttributes(span) {
 test('HttpClientSubscriber', async (t) => {
   t.beforeEach((ctx) => {
     ctx.nr = {}
-    ctx.nr.agent = helper.instrumentMockedAgent()
+    ctx.nr.agent = helper.instrumentMockedAgent({ span_events: { attributes: { include: ['request.parameters.*'] } } })
   })
 
   t.afterEach((ctx) => {
@@ -934,7 +934,7 @@ test('HttpClientSubscriber telemetry', async (t) => {
   })
 
   t.beforeEach((ctx) => {
-    ctx.nr = { ...t.nr, agent: helper.instrumentMockedAgent() }
+    ctx.nr = { ...t.nr, agent: helper.instrumentMockedAgent({ span_events: { attributes: { include: ['request.parameters.*'] } } }) }
   })
 
   t.afterEach((ctx) => {
@@ -1146,7 +1146,7 @@ test('HttpClientSubscriber telemetry', async (t) => {
 test('when working with http.request', async (t) => {
   t.beforeEach((ctx) => {
     ctx.nr = {}
-    ctx.nr.agent = helper.instrumentMockedAgent()
+    ctx.nr.agent = helper.instrumentMockedAgent({ span_events: { attributes: { include: ['request.parameters.*'] } } })
     ctx.nr.tracer = helper.getTracer()
   })
 
@@ -1408,7 +1408,7 @@ test('Should properly handle http(s) get and request signatures', async (t) => {
   function makeBeforeTest(secure) {
     return async function beforeTest(ctx) {
       ctx.nr = {}
-      ctx.nr.agent = helper.instrumentMockedAgent()
+      ctx.nr.agent = helper.instrumentMockedAgent({ span_events: { attributes: { include: ['request.parameters.*'] } } })
       ctx.nr.tracer = helper.getTracer()
       if (secure) {
         process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0'

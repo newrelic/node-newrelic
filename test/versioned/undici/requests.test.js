@@ -18,7 +18,7 @@ const { startServer, defaultRoutesHandler } = require('../../lib/local-server')
 const { assertPackageMetrics } = require('../../lib/custom-assertions')
 
 test.beforeEach(async (ctx) => {
-  const agent = helper.instrumentMockedAgent()
+  const agent = helper.instrumentMockedAgent({ span_events: { attributes: { include: ['request.parameters.*'] } } })
   const undici = require('undici')
   const { version: pkgVersion } = require('undici/package.json')
   const { server, port } = await startServer(defaultRoutesHandler)

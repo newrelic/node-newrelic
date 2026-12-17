@@ -77,6 +77,10 @@ test.beforeEach((ctx) => {
       aws: {
         account_id: 123456789123
       }
+    },
+    // request parameters are opt-in
+    span_events: {
+      attributes: { include: ['request.parameters.*'] }
     }
   })
   const api = helper.getAgentApi()

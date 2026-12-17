@@ -4,6 +4,13 @@
  */
 
 'use strict'
+
+// These tests start child processes that load the agent through its
+// bootstrap process, which will default to writing a log file into the
+// current working directory. The children inherit this environment, so
+// disabling logging here keeps them from writing a log file.
+process.env.NEW_RELIC_LOG_ENABLED = 'false'
+
 const test = require('node:test')
 const { tspl } = require('@matteo.collina/tspl')
 const cp = require('child_process')

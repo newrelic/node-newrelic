@@ -551,9 +551,30 @@ test('reconcileLinks logs `Supportability/Nodejs/SpanEvent/Links/Dropped` when l
   })
 })
 
+test('reconcileAttributes does not capture request.parameters.* by default', (t) => {
+  t.plan(3)
+  const { agent, processor, tracer } = t.nr
+
+  helper.runInTransaction(agent, (tx) => {
+    const span = createHttpClientSpan({ tracer })
+    processor.onStart(span)
+
+    const { segment, transaction, rule } = span[otelSynthesis]
+    processor.reconcileAttributes({ segment, span, transaction, rule })
+    const attrs = segment.attributes.get(DESTINATIONS.SEGMENT_SCOPE)
+    t.assert.equal(Object.keys(attrs).length, 6)
+    t.assert.equal(attrs['request.parameters.q'], undefined)
+    t.assert.equal(attrs.url, 'https://www.newrelic.com:8080/search')
+
+    tx.end()
+  })
+})
+
 test('reconcileAttributes handles rules with regular expressions', (t) => {
   t.plan(3)
   const { agent, processor, tracer } = t.nr
+  agent.config.span_events.attributes.include = ['request.parameters.*']
+  agent.config.emit('span_events.attributes.include')
 
   helper.runInTransaction(agent, (tx) => {
     const span = createHttpClientSpan({ tracer })

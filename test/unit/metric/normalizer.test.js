@@ -4,6 +4,7 @@
  */
 
 'use strict'
+
 const test = require('node:test')
 const assert = require('node:assert')
 const Config = require('../../../lib/config')
