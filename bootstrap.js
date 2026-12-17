@@ -322,6 +322,50 @@ class Bootstrap {
     this.#loggerFinalized = true
   }
 
+  /*
+   * Splits the `NODE_OPTIONS` environment variable into individual arguments.
+   * Node separates entries on whitespace and allows double quotes to group a
+   * value that contains spaces.
+   * @returns {string[]} The arguments found in `NODE_OPTIONS`.
+   */
+  #getNodeOptionsArgs() {
+    const options = process.env.NODE_OPTIONS ?? ''
+    const tokens = options.match(/"(?:\\.|[^"\\])*"|\S+/g) ?? []
+    return tokens.map((token) => token.replace(/^"(.*)"$/, '$1'))
+  }
+
+  /**
+   * Determines if an execArgv entry is an ESM loader flag pointing at the agent's
+   * ESM loader. Supports both the space separated (`--import newrelic/esm-loader.mjs`)
+   * and equals (`--import=newrelic/esm-loader.mjs`) forms.
+   * @param {string} arg The current `process.execArgv` entry.
+   * @param {string} [next] The entry following `arg`.
+   * @returns {boolean} True if the flag loads `newrelic/esm-loader.mjs`.
+   */
+  #isAgentEsmLoader(arg, next) {
+    const flags = ['--loader', '--experimental-loader', '--import']
+    const eq = arg.indexOf('=')
+    if (eq === -1) {
+      return flags.includes(arg) && next === 'newrelic/esm-loader.mjs'
+    }
+    return flags.includes(arg.slice(0, eq)) && arg.slice(eq + 1) === 'newrelic/esm-loader.mjs'
+  }
+
+  /**
+   * Determines if an execArgv entry preloads the agent via `-r newrelic`,
+   * `--require newrelic`, or `--require=newrelic`. Node rejects `-r=newrelic`,
+   * so that form is not handled.
+   * @param {string} arg The current `process.execArgv` entry.
+   * @param {string} [next] The entry following `arg`.
+   * @returns {boolean} True if the flag preloads `newrelic`.
+   */
+  #isAgentPreload(arg, next) {
+    if (arg === '--require=newrelic') {
+      return true
+    }
+    return (arg === '-r' || arg === '--require') && next === 'newrelic'
+  }
+
   #initApi() {
     const API = this.#agent != null
       ? this.#API ?? require('./api.js')
@@ -363,8 +407,8 @@ class Bootstrap {
 
   /**
    * Used to determine how the agent is getting loaded:
-   *  1. -r newrelic
-   *  2. --loader newrelic/esm-loader.mjs
+   *  1. -r newrelic (or --require newrelic / --require=newrelic)
+   *  2. --import( or --loader/--experimental-loader) newrelic/esm-loader.mjs
    *  3. require('newrelic')
    *
    *  Then a supportability metric is loaded to decide.
@@ -373,17 +417,15 @@ class Bootstrap {
     let isDashR = false
 
     const metrics = this.#agent.metrics
-    const args = process.execArgv
+    // Node applies NODE_OPTIONS before the command line flags.
+    const args = [...this.#getNodeOptionsArgs(), ...process.execArgv]
     for (let i = 0; i < args.length; i += 1) {
       const arg = args[i]
       const value = args[i + 1]
-      if (arg === '-r' && value === 'newrelic') {
+      if (this.#isAgentPreload(arg, value)) {
         metrics.getOrCreateMetric(NAMES.FEATURES.CJS.PRELOAD).incrementCallCount()
         isDashR = true
-      } else if (
-        (arg === '--loader' || arg === '--experimental-loader') &&
-        value === 'newrelic/esm-loader.mjs'
-      ) {
+      } else if (this.#isAgentEsmLoader(arg, value)) {
         metrics.getOrCreateMetric(NAMES.FEATURES.ESM.LOADER).incrementCallCount()
       }
     }
@@ -395,7 +437,6 @@ class Bootstrap {
 
   /**
    * Records the major version of the Node.js runtime
-   * TODO: As new versions come out, make sure to update Angler metrics.
    */
   #recordNodeVersionMetric() {
     const nodeMajor = /^v?(\d+)/.exec(process.version)
