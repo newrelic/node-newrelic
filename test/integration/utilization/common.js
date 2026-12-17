@@ -7,7 +7,6 @@
 const assert = require('node:assert')
 const fs = require('fs/promises')
 const { glob } = fs
-const JSONbig = require('json-bigint')({ useNativeBigInt: true })
 const path = require('path')
 
 function checkMetrics(agent, expectedMetrics) {
@@ -35,7 +34,11 @@ async function getTestCases(vendor) {
     vendor + '.json'
   )
   const data = await fs.readFile(testFile)
-  return JSONbig.parse(data)
+  // Preserve integers that are too large for a number as raw JSON so they
+  // serialize back out with their exact digits.
+  return JSON.parse(data, (key, value, { source }) => (typeof value === 'number' && !Number.isSafeInteger(value) && /^-?\d+$/.test(source)
+    ? JSON.rawJSON(source)
+    : value))
 }
 
 async function getProcTests(type) {
