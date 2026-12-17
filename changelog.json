@@ -6,7 +6,7 @@
       "changes": {
         "security": [
           "Updated default behavior for outgoing query parameter collection",
-          "Updated sample configuration for HTTP request header collection (allow_all_headers)"
+          "Updated shipped sample configuration for HTTP request header collection (allow_all_headers)"
         ],
         "bugfixes": [
           "Corrected sampled flag in Otel bridge traceparent headers"
