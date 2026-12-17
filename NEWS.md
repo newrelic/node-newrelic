@@ -1,3 +1,31 @@
+### v14.16.0 (2026-12-17)
+
+#### Bug fixes
+
+* Corrected sampled flag in Otel bridge traceparent headers ([#4585](https://github.com/newrelic/node-newrelic/pull/4585)) ([9d09030](https://github.com/newrelic/node-newrelic/commit/9d09030e1faad4b3445ba9e8d81b029462301ce3))
+
+#### Security improvements
+
+* Updated default behavior for outgoing query parameter collection ([#4590](https://github.com/newrelic/node-newrelic/pull/4590)) ([85ea25f](https://github.com/newrelic/node-newrelic/commit/85ea25f7cbbe040a9a2311306313633d5fa8da78))
+    * To help prevent the unintended capture of sensitive data or PII in HTTP query strings for outgoing requests, the agent will no longer automatically capture query string parameters as `request.parameters` attributes for those outgoing requests (requests being made from the application). The behavior for capturing query strings for incoming requests (requests being made to the application) is unchanged.  
+    * To capture all query string parameters (both incoming and outgoing): Update the `attributes.include` allow list to include the list of parameters that you would like to be captured. 
+* Updated shipped sample configuration for HTTP request header collection (allow_all_headers) ([#4592](https://github.com/newrelic/node-newrelic/pull/4592)) ([f84b02a](https://github.com/newrelic/node-newrelic/commit/f84b02aa63d5e7695a986897a7cffb0e78f2e65e))
+    * To help prevent the unintended capture of sensitive data or personally identifiable information (PII) in HTTP request headers, the default value for `allow_all_headers` in the shipped sample `newrelic.js` configuration file was removed so that the default value of `false` is used.
+    * Impact on new installations: Clean installations of this version (and later) that copy the provided `newrelic.js` example configuration file will no longer collect HTTP request headers, except for those explicitly permitted in the configuration.
+    * Impact on upgrades: Upgrading an existing installation via NPM will preserve your existing `newrelic.js` configuration file and will not overwrite your current `allow_all_headers` setting or change any behavior in your application. If you are upgrading and wish to disable broad header collection, you must manually set `allow_all_headers: false` (or leave it unset) in your configuration file. 
+
+
+#### Documentation
+
+* Added note on OTEL metrics export retries ([#4571](https://github.com/newrelic/node-newrelic/pull/4571)) ([c00f701](https://github.com/newrelic/node-newrelic/commit/c00f7018cb8b36fe60a64194f97dafe908fb7dcb))
+* Updated compatibility report ([#4588](https://github.com/newrelic/node-newrelic/pull/4588)) ([477ff54](https://github.com/newrelic/node-newrelic/commit/477ff5486d5160a22383badd9ee74e7ebc291466))
+
+#### Tests
+
+* Eliminated errant log files being generated ([#4589](https://github.com/newrelic/node-newrelic/pull/4589)) ([27247e2](https://github.com/newrelic/node-newrelic/commit/27247e23c11a944bfc7db3b375476270e7da7167))
+* Fixed integration tests that relied on the sample config's headers ([#4593](https://github.com/newrelic/node-newrelic/pull/4593)) ([a81ecfc](https://github.com/newrelic/node-newrelic/commit/a81ecfca44b116f9418ba674e9fe853ad8725754))
+* Updated to use `--import newrelic/esm-loader.mjs` for all ESM based integration and versioned tests ([#4596](https://github.com/newrelic/node-newrelic/pull/4596)) ([70029ea](https://github.com/newrelic/node-newrelic/commit/70029eaa1e9f2b285d44fd6e79b3745d0eb65dac))
+
 ### v14.15.0 (2026-12-14)
 
 #### Bug fixes

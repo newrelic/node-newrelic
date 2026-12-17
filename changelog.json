@@ -2,6 +2,19 @@
   "repository": "newrelic/node-newrelic",
   "entries": [
     {
+      "version": "14.16.0",
+      "changes": {
+        "security": [
+          "Updated default behavior for outgoing query parameter collection",
+          "Updated shipped sample configuration for HTTP request header collection (allow_all_headers)"
+        ],
+        "bugfixes": [
+          "Corrected sampled flag in Otel bridge traceparent headers"
+        ],
+        "features": []
+      }
+    },
+    {
       "version": "14.15.0",
       "changes": {
         "security": [],
