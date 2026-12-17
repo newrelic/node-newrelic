@@ -167,7 +167,7 @@
     "docs": "rm -rf ./out && NODE_OPTIONS='--max-old-space-size=12288' jsdoc -c ./jsdoc-conf.js --private",
     "generate:config-validator": "node ./bin/generate-config-validator.js",
     "integration": "npm run sub-install && BORP_CONF_FILE=.borp.int.yaml time c8 -o ./coverage/integration borp --timeout 600000 --reporter ./test/lib/test-reporter.mjs",
-    "integration:esm": "NODE_OPTIONS='--loader=./esm-loader.mjs' BORP_CONF_FILE=.borp.int-esm.yaml time c8 -o ./coverage/integration-esm borp --reporter ./test/lib/test-reporter.mjs",
+    "integration:esm": "NODE_OPTIONS='--import ./esm-loader.mjs' BORP_CONF_FILE=.borp.int-esm.yaml time c8 -o ./coverage/integration-esm borp --reporter ./test/lib/test-reporter.mjs",
     "prepare-test": "npm run docker-env",
     "lint": "eslint --quiet --concurrency=auto --cache .",
     "lint:verbose": "eslint --concurrency=auto --cache .",

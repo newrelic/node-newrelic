@@ -87,7 +87,7 @@ async function runTests() {
       const useLoader = process.env.PKG_TYPE === 'module' || process.env.FORCE_ESM_LOADER === 'true'
       if (useLoader && process.env.NR_LOADER) {
         const loaderPath = path.resolve(process.env.NR_LOADER)
-        const loaderArg = '--experimental-loader'
+        const loaderArg = '--import'
         args = [loaderArg, loaderPath, testFile]
       }
 
