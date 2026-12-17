@@ -46,6 +46,9 @@ test('fromSegment()', async (t) => {
     ctx.nr.agent = helper.instrumentMockedAgent({
       distributed_tracing: {
         enabled: true
+      },
+      span_events: {
+        attributes: { include: ['request.parameters.*'] }
       }
     })
   })

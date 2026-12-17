@@ -837,3 +837,89 @@ test('addTimedEvent', async (t) => {
     ])
   })
 })
+
+test('TraceSegment#captureExternalAttributes query parameters', async (t) => {
+  t.afterEach(afterEach)
+
+  const externalAttrs = {
+    protocol: 'http:',
+    hostname: 'localhost',
+    host: 'localhost:8080',
+    port: '8080',
+    path: '/foo',
+    method: 'GET',
+    queryParams: { a: 'b', c: 'd' }
+  }
+
+  /**
+   * Creates an agent and an external segment, then captures the external attributes.
+   *
+   * @param {object} ctx The test context.
+   * @param {object} [config] Agent configuration overrides.
+   * @returns {TraceSegment} The segment with the external attributes captured.
+   */
+  function captureExternal(ctx, config) {
+    ctx.nr = { agent: helper.loadMockedAgent(config) }
+    const segment = new TraceSegment({
+      config: ctx.nr.agent.config,
+      name: 'External/localhost:8080/foo',
+      collect: true
+    })
+    segment.captureExternalAttributes(externalAttrs)
+    return segment
+  }
+
+  await t.test('should not capture request.parameters.* by default', (t) => {
+    const segment = captureExternal(t)
+
+    for (const dest of ['SPAN_EVENT', 'TRANS_SEGMENT', 'TRANS_TRACE']) {
+      const attrs = segment.attributes.get(DESTINATIONS[dest])
+      assert.equal(attrs['request.parameters.a'], undefined, `${dest} should omit a`)
+      assert.equal(attrs['request.parameters.c'], undefined, `${dest} should omit c`)
+    }
+
+    const spanAttrs = segment.attributes.get(DESTINATIONS.SPAN_EVENT)
+    assert.equal(spanAttrs.hostname, 'localhost')
+    assert.equal(spanAttrs.port, '8080')
+    const attrs = segment.getAttributes()
+    assert.equal(attrs.url, 'http://localhost:8080/foo')
+    assert.equal(attrs.procedure, 'GET')
+  })
+
+  await t.test('should capture request.parameters.* when included globally', (t) => {
+    const segment = captureExternal(t, { attributes: { include: ['request.parameters.*'] } })
+    const attrs = segment.attributes.get(DESTINATIONS.SPAN_EVENT)
+    assert.equal(attrs['request.parameters.a'], 'b')
+    assert.equal(attrs['request.parameters.c'], 'd')
+  })
+
+  await t.test('should capture request.parameters.* when included for span events', (t) => {
+    const segment = captureExternal(t, {
+      span_events: { attributes: { include: ['request.parameters.*'] } }
+    })
+    const attrs = segment.attributes.get(DESTINATIONS.SPAN_EVENT)
+    assert.equal(attrs['request.parameters.a'], 'b')
+    assert.equal(attrs['request.parameters.c'], 'd')
+    const traceAttrs = segment.attributes.get(DESTINATIONS.TRANS_SEGMENT)
+    assert.equal(traceAttrs['request.parameters.a'], undefined)
+  })
+
+  await t.test('should capture request.parameters.* when included for transaction segments', (t) => {
+    const segment = captureExternal(t, {
+      transaction_segments: { attributes: { include: ['request.parameters.*'] } }
+    })
+    const segmentAttrs = segment.attributes.get(DESTINATIONS.TRANS_SEGMENT)
+    assert.equal(segmentAttrs['request.parameters.a'], 'b')
+    const spanAttrs = segment.attributes.get(DESTINATIONS.SPAN_EVENT)
+    assert.equal(spanAttrs['request.parameters.a'], undefined)
+  })
+
+  await t.test('should honor excludes over a global include', (t) => {
+    const segment = captureExternal(t, {
+      attributes: { include: ['request.parameters.*'], exclude: ['request.parameters.c'] }
+    })
+    const attrs = segment.attributes.get(DESTINATIONS.SPAN_EVENT)
+    assert.equal(attrs['request.parameters.a'], 'b')
+    assert.equal(attrs['request.parameters.c'], undefined)
+  })
+})
