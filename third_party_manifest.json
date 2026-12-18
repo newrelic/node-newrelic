@@ -1,5 +1,5 @@
 {
-  "lastUpdated": "Thu Dec 17 2026 16:29:37 GMT+0000 (Coordinated Universal Time)",
+  "lastUpdated": "Thu Dec 17 2026 16:19:25 GMT-0500 (Eastern Standard Time)",
   "projectName": "New Relic Node Agent",
   "projectUrl": "https://github.com/newrelic/node-newrelic",
   "includeOptDeps": true,
@@ -215,19 +215,6 @@
       "publisher": "Bryan English",
       "email": "bryan.english@datadoghq.com"
     },
-    "json-bigint@1.0.0": {
-      "name": "json-bigint",
-      "version": "1.0.0",
-      "range": "^1.0.0",
-      "licenses": "MIT",
-      "repoUrl": "https://github.com/sidorares/json-bigint",
-      "versionedRepoUrl": "https://github.com/sidorares/json-bigint/tree/v1.0.0",
-      "licenseFile": "node_modules/json-bigint/LICENSE",
-      "licenseUrl": "https://github.com/sidorares/json-bigint/blob/v1.0.0/LICENSE",
-      "licenseTextSource": "file",
-      "publisher": "Andrey Sidorov",
-      "email": "sidorares@yandex.ru"
-    },
     "json-stringify-safe@5.0.1": {
       "name": "json-stringify-safe",
       "version": "5.0.1",
@@ -297,28 +284,28 @@
     }
   },
   "devDependencies": {
-    "@aws-sdk/client-s3@3.1189.0": {
+    "@aws-sdk/client-s3@3.1190.0": {
       "name": "@aws-sdk/client-s3",
-      "version": "3.1189.0",
+      "version": "3.1190.0",
       "range": "^3.556.0",
       "licenses": "Apache-2.0",
       "repoUrl": "https://github.com/aws/aws-sdk-js-v3",
-      "versionedRepoUrl": "https://github.com/aws/aws-sdk-js-v3/tree/v3.1189.0",
+      "versionedRepoUrl": "https://github.com/aws/aws-sdk-js-v3/tree/v3.1190.0",
       "licenseFile": "node_modules/@aws-sdk/client-s3/LICENSE",
-      "licenseUrl": "https://github.com/aws/aws-sdk-js-v3/blob/v3.1189.0/LICENSE",
+      "licenseUrl": "https://github.com/aws/aws-sdk-js-v3/blob/v3.1190.0/LICENSE",
       "licenseTextSource": "file",
       "publisher": "AWS SDK for JavaScript Team",
       "url": "https://aws.amazon.com/sdk-for-javascript/"
     },
-    "@aws-sdk/s3-request-presigner@3.1189.0": {
+    "@aws-sdk/s3-request-presigner@3.1190.0": {
       "name": "@aws-sdk/s3-request-presigner",
-      "version": "3.1189.0",
+      "version": "3.1190.0",
       "range": "^3.556.0",
       "licenses": "Apache-2.0",
       "repoUrl": "https://github.com/aws/aws-sdk-js-v3",
-      "versionedRepoUrl": "https://github.com/aws/aws-sdk-js-v3/tree/v3.1189.0",
+      "versionedRepoUrl": "https://github.com/aws/aws-sdk-js-v3/tree/v3.1190.0",
       "licenseFile": "node_modules/@aws-sdk/s3-request-presigner/LICENSE",
-      "licenseUrl": "https://github.com/aws/aws-sdk-js-v3/blob/v3.1189.0/LICENSE",
+      "licenseUrl": "https://github.com/aws/aws-sdk-js-v3/blob/v3.1190.0/LICENSE",
       "licenseTextSource": "file",
       "publisher": "AWS SDK for JavaScript Team",
       "url": "https://aws.amazon.com/sdk-for-javascript/"
