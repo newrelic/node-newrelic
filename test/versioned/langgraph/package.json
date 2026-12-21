@@ -19,7 +19,7 @@
       },
       "dependencies": {
         "@langchain/langgraph": ">=1.0.0",
-        "@langchain/openai": ">=1.0.0"
+        "@langchain/openai": "latest"
       },
       "files": [
         "graph-invoke.test.js",
