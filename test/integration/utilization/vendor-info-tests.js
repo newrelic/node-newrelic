@@ -10,7 +10,6 @@ const helper = require('../../lib/agent_helper')
 const { checkMetrics, getTestCases } = require('./common')
 const common = require('../../../lib/utilization/common')
 const LocalMetadataServer = require('../../lib/local-metadata-server')
-const JSONbig = require('json-bigint')({ useNativeBigInt: true })
 
 module.exports = async function (t, vendor) {
   const cases = await getTestCases(vendor)
@@ -57,7 +56,7 @@ function makeTest(testCase, vendor) {
     for (const uri of Object.keys(testCase.uri)) {
       const responseData = testCase.uri[uri]
       const endpoint = '/' + uri.split('/').slice(3).join('/').split('?')[0]
-      const body = JSONbig.stringify(responseData.response || '')
+      const body = JSON.stringify(responseData.response || '')
       const headers = { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(body) }
 
       routes.push(
