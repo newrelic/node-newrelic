@@ -271,3 +271,18 @@ test('#collectResponseHeaders', async (t) => {
     }
   )
 })
+
+test('default configuration excludes baggage from request header attributes', (t, end) => {
+  const agent = helper.loadMockedAgent({ allow_all_headers: true })
+  t.after(() => helper.unloadAgent(agent))
+
+  helper.runInTransaction(agent, (transaction) => {
+    headerAttributes.collectRequestHeaders({ baggage: 'userId=alice' }, transaction)
+
+    const attributes = transaction.trace.attributes.get(DESTINATIONS.TRANS_TRACE)
+    const spanAttributes = agent.tracer.getSegment().attributes.get(DESTINATIONS.SPAN_EVENT)
+    assert.equal(attributes['request.headers.baggage'], undefined)
+    assert.equal(spanAttributes['request.headers.baggage'], undefined)
+    end()
+  })
+})
