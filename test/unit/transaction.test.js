@@ -1333,6 +1333,78 @@ test('insertDistributedTraceHeaders', async (t) => {
   })
 })
 
+test('baggage supportability metrics', async (t) => {
+  t.beforeEach((ctx) => {
+    ctx.nr = {}
+    ctx.nr.agent = helper.loadMockedAgent({
+      distributed_tracing: { enabled: false }
+    })
+  })
+
+  t.afterEach((ctx) => {
+    helper.unloadAgent(ctx.nr.agent)
+  })
+
+  // The mocked agent stubs `recordSupportability` to track calls by name.
+  function callCount(agent, name) {
+    return agent.__mocks.supportability.get(`Baggage/${name}`) ?? 0
+  }
+
+  await t.test('records accept success when baggage is retained', (t) => {
+    const { agent } = t.nr
+    const txn = new Transaction(agent)
+    txn.acceptBaggage({ baggage: ['userId=alice'] })
+    assert.equal(callCount(agent, 'Accept/Success'), 1)
+    assert.equal(callCount(agent, 'Accept/Exception'), 0)
+  })
+
+  await t.test('does not record accept metrics when there is no baggage', (t) => {
+    const { agent } = t.nr
+    const txn = new Transaction(agent)
+    txn.acceptBaggage({ baggage: [] })
+    txn.acceptBaggage({})
+    assert.equal(callCount(agent, 'Accept/Success'), 0)
+    assert.equal(callCount(agent, 'Accept/Exception'), 0)
+  })
+
+  await t.test('records accept exception when baggage cannot be accepted', (t) => {
+    const { agent } = t.nr
+    const txn = new Transaction(agent)
+    assert.doesNotThrow(() => txn.acceptBaggage({ baggage: 'userId=alice' }))
+    assert.equal(callCount(agent, 'Accept/Exception'), 1)
+    assert.equal(callCount(agent, 'Accept/Success'), 0)
+  })
+
+  await t.test('records inject success when baggage is added to outbound headers', (t) => {
+    const { agent } = t.nr
+    const txn = new Transaction(agent)
+    txn.acceptBaggage({ baggage: ['userId=alice'] })
+    const headers = {}
+    txn.addOutboundHeaders({ headers })
+    assert.deepEqual(headers.baggage, ['userId=alice'])
+    assert.equal(callCount(agent, 'Inject/Success'), 1)
+    assert.equal(callCount(agent, 'Inject/Exception'), 0)
+  })
+
+  await t.test('does not record inject metrics when there is no baggage', (t) => {
+    const { agent } = t.nr
+    const txn = new Transaction(agent)
+    txn.addOutboundHeaders({ headers: {} })
+    assert.equal(callCount(agent, 'Inject/Success'), 0)
+    assert.equal(callCount(agent, 'Inject/Exception'), 0)
+  })
+
+  await t.test('records inject exception when baggage cannot be injected', (t) => {
+    const { agent } = t.nr
+    const txn = new Transaction(agent)
+    txn.acceptBaggage({ baggage: ['userId=alice'] })
+    const headers = Object.freeze({})
+    assert.doesNotThrow(() => txn.addOutboundHeaders({ headers }))
+    assert.equal(callCount(agent, 'Inject/Exception'), 1)
+    assert.equal(callCount(agent, 'Inject/Success'), 0)
+  })
+})
+
 test('acceptTraceContextPayload', async (t) => {
   t.beforeEach(function (ctx) {
     ctx.nr = {}
