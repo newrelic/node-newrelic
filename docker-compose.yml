@@ -221,3 +221,59 @@ services:
       interval: 2s
       timeout: 10s
       retries: 30
+
+  # Two-node RabbitMQ cluster used by test/versioned/amqplib/cluster.test.js.
+  # Nodes discover each other via classic_config peer discovery (see
+  # test/versioned/amqplib/rabbitmq-cluster.conf) and share an Erlang cookie.
+  rmq-cluster-1:
+    container_name: nr_node_rabbit_cluster_1
+    image: rabbitmq@sha256:e582c0bc7766f3342496d8485efb5a1df782b5ce3886ad017e2eaae442311f69 # v3.13.7-management (tag: 3-management)
+    hostname: rmq-cluster-1
+    ports:
+      - "5673:5672"
+      - "15673:15672"
+    environment:
+      RABBITMQ_NODENAME: rabbit@rmq-cluster-1
+    volumes:
+      - ./test/versioned/amqplib/rabbitmq-cluster.conf:/etc/rabbitmq/conf.d/20-cluster.conf:ro
+    command:
+      - bash
+      - -c
+      - >
+        install -o rabbitmq -g rabbitmq -m 0400
+        <(printf %s nr-node-test-cookie) /var/lib/rabbitmq/.erlang.cookie
+        && exec docker-entrypoint.sh rabbitmq-server
+    restart: on-failure:3
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "check_port_connectivity"]
+      interval: 2s
+      timeout: 10s
+      retries: 30
+
+  # Two-node RabbitMQ cluster used by test/versioned/amqplib/cluster.test.js.
+  # Nodes discover each other via classic_config peer discovery (see
+  # test/versioned/amqplib/rabbitmq-cluster.conf) and share an Erlang cookie.
+  rmq-cluster-2:
+    container_name: nr_node_rabbit_cluster_2
+    image: rabbitmq@sha256:e582c0bc7766f3342496d8485efb5a1df782b5ce3886ad017e2eaae442311f69 # v3.13.7-management (tag: 3-management)
+    hostname: rmq-cluster-2
+    ports:
+      - "5674:5672"
+      - "15674:15672"
+    environment:
+      RABBITMQ_NODENAME: rabbit@rmq-cluster-2
+    volumes:
+      - ./test/versioned/amqplib/rabbitmq-cluster.conf:/etc/rabbitmq/conf.d/20-cluster.conf:ro
+    command:
+      - bash
+      - -c
+      - >
+        install -o rabbitmq -g rabbitmq -m 0400
+        <(printf %s nr-node-test-cookie) /var/lib/rabbitmq/.erlang.cookie
+        && exec docker-entrypoint.sh rabbitmq-server
+    restart: on-failure:3
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "check_port_connectivity"]
+      interval: 2s
+      timeout: 10s
+      retries: 30

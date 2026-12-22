@@ -42,5 +42,10 @@ module.exports = {
   postgres_db: process.env.NR_NODE_TEST_POSTGRES_DB || 'postgres',
 
   rabbitmq_host: process.env.NR_NODE_TEST_RABBIT_HOST || 'localhost',
-  rabbitmq_port: process.env.NR_NODE_TEST_RABBIT_PORT || 5672
+  rabbitmq_port: process.env.NR_NODE_TEST_RABBIT_PORT || 5672,
+  rabbitmq_cluster_host: process.env.NR_NODE_TEST_RABBIT_CLUSTER_HOST || 'localhost',
+  rabbitmq_cluster_ports: [
+    process.env.NR_NODE_TEST_RABBIT_CLUSTER_PORT_1 || 5673,
+    process.env.NR_NODE_TEST_RABBIT_CLUSTER_PORT_2 || 5674
+  ]
 }

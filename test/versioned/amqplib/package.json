@@ -1,7 +1,7 @@
 {
   "name": "ampqlib-tests",
   "targets": [{ "name": "amqplib", "minAgentVersion": "2.0.0" }],
-  "dockerServices": ["rmq"],
+  "dockerServices": ["rmq", "rmq-cluster-1", "rmq-cluster-2"],
   "version": "0.0.0",
   "private": true,
   "tests": [
@@ -14,7 +14,8 @@
       },
       "files": [
         "callback.test.js",
-        "promises.test.js"
+        "promises.test.js",
+        "cluster.test.js"
       ]
     }
   ]
