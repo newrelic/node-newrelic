@@ -89,6 +89,28 @@ test('should include distributed trace headers when enabled', (t, end) => {
   })
 })
 
+test('should propagate baggage values as metadata', (t, end) => {
+  const { agent, client, server } = t.nr
+  const baggage = [
+    'userId=alice,isProduction=false',
+    'serverNode=DF%2028'
+  ]
+  helper.runInTransaction(agent, 'baggage-test', async (tx) => {
+    // Simulate an inbound request that delivered two `baggage` headers.
+    tx.acceptInboundHeaders({ headers: {}, distinctHeaders: { baggage } })
+
+    const payload = { name: 'baggage test' }
+    await makeUnaryRequest({ client, fnName: 'sayHello', payload })
+    const meta = server.metadataMap.get(payload.name)
+    // The client sends one `baggage` field per value, but Node's HTTP/2
+    // server combines repeated fields into a single comma separated value
+    // before `@grpc/grpc-js` builds the server side metadata.
+    assert.deepEqual(meta.get('baggage'), [baggage.join(', ')], 'should have baggage values in server metadata')
+    tx.end()
+    end()
+  })
+})
+
 test('should not include distributed trace headers when not in transaction', async (t) => {
   const { client, server } = t.nr
   const payload = { name: 'dt not in transaction' }
