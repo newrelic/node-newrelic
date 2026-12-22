@@ -444,6 +444,24 @@
       },
       "additionalProperties": true
     },
+    "baggage": {
+      "type": "object",
+      "description": "Governs how the agent processes the W3C baggage header.",
+      "properties": {
+        "propagation": {
+          "type": "object",
+          "description": "Settings that dictate how the agent propagates the W3C baggage header.",
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "default": true,
+              "description": "When set to \"true\" incoming requests that have any attached baggage headers will see the value of those headers forwarded along to any outgoing requests. Baggage headers are propagated without inspection or alteration. When set to \"false\" the agent will ignore any baggage headers. This setting is not affected by High Security Mode, and is not available for server-side configuration."
+            }
+          }
+        }
+      },
+      "additionalProperties": true
+    },
     "browser_monitoring": {
       "type": "object",
       "properties": {
@@ -1951,7 +1969,7 @@
             }
           },
           "additionalProperties": true,
-          "description": "Deprecated as of newrelic@14.11.0. Virtual Machine (VM) metrics are now built-in to the agent. Please use 'virtual_machine.collect_metrics.enabled'\nto manage VM metrics collection."
+          "description": "Deprecated as of newrelic@14.11.0. Virtual Machine (VM) metrics are now built-in to the agent. Please use 'virtual_machine.collect_metrics.enabled' to manage VM metrics collection."
         }
       },
       "additionalProperties": true
@@ -2478,7 +2496,7 @@
           "x-newrelic-env-var": "NEW_RELIC_EXPLAIN_THRESHOLD",
           "type": "integer",
           "default": 500,
-          "description": "Sets the minimum duration, in milliseconds, that a query must take to be \nconsidered slow. Slow queries have a backtrace attached to their segment and, \nwhen `slow_sql.enabled` is `true`, are collected as slow query samples. SQL is \nrecorded on every query segment regardless of this threshold. This setting has \nno effect when `record_sql` is `off`. Despite its name, the agent does not run \nexplain plans."
+          "description": "Sets the minimum duration, in milliseconds, that a query must take to be considered slow. Slow queries have a backtrace attached to their segment and, when `slow_sql.enabled` is `true`, are collected as slow query samples. SQL is recorded on every query segment regardless of this threshold. This setting has no effect when `record_sql` is `off`. Despite its name, the agent does not run explain plans."
         },
         "record_sql": {
           "x-newrelic-env-var": "NEW_RELIC_RECORD_SQL",
@@ -2496,7 +2514,7 @@
           "x-newrelic-env-var": "NEW_RELIC_TRACER_TOP_N",
           "type": "integer",
           "default": 20,
-          "description": "Sets the maximum number of distinct transaction names the agent tracks when selecting slow transaction traces. Raising it spreads traces across more of your transactions, and lowering it concentrates them on fewer. Each harvest cycle, the agent sends at most one slow transaction trace (synthetics traces are collected separately), which is the slowest transaction that exceeds `transaction_threshold` and meets these rules:\n- A transaction whose name is already tracked is only traced when it is slower than the slowest trace previously collected for that name.\n- Once `top_n` names are tracked, transactions with other names are not traced.\n\nThe agent skips these rules for the first five traces after startup. If no trace is collected for five consecutive harvest cycles, the agent clears its tracked names and starts over. A value of 0 is treated as 1."
+          "description": "Sets the maximum number of distinct transaction names the agent tracks when selecting slow transaction traces. Raising it spreads traces across more of your transactions, and lowering it concentrates them on fewer. Each harvest cycle, the agent sends at most one slow transaction trace (synthetics traces are collected separately), which is the slowest transaction that exceeds `transaction_threshold` and meets these rules: - A transaction whose name is already tracked is only traced when it is slower than the slowest trace previously collected for that name. - Once `top_n` names are tracked, transactions with other names are not traced. The agent skips these rules for the first five traces after startup. If no trace is collected for five consecutive harvest cycles, the agent clears its tracked names and starts over. A value of 0 is treated as 1."
         },
         "transaction_threshold": {
           "x-newrelic-env-var": "NEW_RELIC_TRACER_THRESHOLD",
@@ -2513,7 +2531,7 @@
     },
     "url_obfuscation": {
       "type": "object",
-      "description": "Settings for obfuscating URL paths. When enabled, the agent applies the configured regular expression to the paths of incoming and outgoing HTTP requests before they are recorded on transactions, transaction traces, error events, external segments,\nand spans.",
+      "description": "Settings for obfuscating URL paths. When enabled, the agent applies the configured regular expression to the paths of incoming and outgoing HTTP requests before they are recorded on transactions, transaction traces, error events, external segments, and spans.",
       "properties": {
         "enabled": {
           "type": "boolean",

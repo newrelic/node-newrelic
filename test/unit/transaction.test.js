@@ -1265,7 +1265,7 @@ test('insertDistributedTraceHeaders', async (t) => {
     assert.equal(txn.priority, null)
     assert.equal(txn.sampled, null)
 
-    txn.insertDistributedTraceHeaders({})
+    txn.addOutboundHeaders({ headers: {} })
 
     assert.equal(typeof txn.priority, 'number')
     assert.equal(typeof txn.sampled, 'boolean')
@@ -1291,7 +1291,7 @@ test('insertDistributedTraceHeaders', async (t) => {
         carrier[header] = value
       }
     }
-    txn.insertDistributedTraceHeaders(headers, setter, spanContext)
+    txn.addOutboundHeaders({ headers, setter, spanContext })
     const { traceparent, tracestate } = headers
     assert.equal(traceparent, `00-${traceId}-${spanId}-01`)
     assert.ok(tracestate.startsWith(`${trustedAccountKey}@nr=0-0-AccountId1-Application1--${txn.id}`))
@@ -1302,7 +1302,7 @@ test('insertDistributedTraceHeaders', async (t) => {
     agent.config.distributed_tracing.exclude_newrelic_header = false
     const txn = new Transaction(agent)
     const headers = {}
-    txn.insertDistributedTraceHeaders(headers)
+    txn.addOutboundHeaders({ headers })
     assert.ok(headers.traceparent)
     assert.ok(!Object.prototype.hasOwnProperty.call(headers, 'tracestate'))
     assert.ok(!Object.prototype.hasOwnProperty.call(headers, 'newrelic'))

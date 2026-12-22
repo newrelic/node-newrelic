@@ -264,6 +264,56 @@ test('AwsLambda.patchLambdaHandler', async (t) => {
       }
     )
 
+    await t.test('should propagate distinct baggage from multi value headers', (t, end) => {
+      const { agent, awsLambda, stubContext, stubCallback } = t.nr
+      const outboundHeaders = {}
+
+      agent.on('transactionFinished', () => {
+        assert.deepEqual(outboundHeaders.baggage, [
+          'userId=alice,isProduction=false',
+          'serverNode=DF%2028'
+        ])
+        end()
+      })
+
+      const apiGatewayProxyEvent = structuredClone(lambdaSampleEvents.apiGatewayProxyEvent)
+      apiGatewayProxyEvent.multiValueHeaders = {
+        Baggage: [
+          'userId=alice,isProduction=false',
+          'serverNode=DF%2028'
+        ]
+      }
+
+      const wrappedHandler = awsLambda.patchLambdaHandler((event, context, callback) => {
+        const transaction = agent.tracer.getTransaction()
+        transaction.addOutboundHeaders({ headers: outboundHeaders })
+        callback(null, validResponse)
+      })
+
+      wrappedHandler(apiGatewayProxyEvent, stubContext, stubCallback)
+    })
+
+    await t.test('should propagate baggage from single value headers', (t, end) => {
+      const { agent, awsLambda, stubContext, stubCallback } = t.nr
+      const outboundHeaders = {}
+
+      agent.on('transactionFinished', () => {
+        assert.deepEqual(outboundHeaders.baggage, ['userId=alice,isProduction=false'])
+        end()
+      })
+
+      const apiGatewayProxyEvent = structuredClone(lambdaSampleEvents.apiGatewayProxyEvent)
+      apiGatewayProxyEvent.headers.baggage = 'userId=alice,isProduction=false'
+
+      const wrappedHandler = awsLambda.patchLambdaHandler((event, context, callback) => {
+        const transaction = agent.tracer.getTransaction()
+        transaction.addOutboundHeaders({ headers: outboundHeaders })
+        callback(null, validResponse)
+      })
+
+      wrappedHandler(apiGatewayProxyEvent, stubContext, stubCallback)
+    })
+
     await t.test('should capture request parameters', (t, end) => {
       const { agent, awsLambda, stubContext, stubCallback } = t.nr
       agent.on('transactionFinished', confirmAgentAttribute)
