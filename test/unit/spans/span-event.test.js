@@ -548,6 +548,19 @@ describe('entityRelationshipAttrs', () => {
     assert.deepEqual(span.entityRelationshipAttrs, { 'db.system': 'redis' })
   })
 
+  test('should keep rabbitmq entity relationship attributes', () => {
+    const attrs = {
+      'rabbitmq.cluster.name': 'c',
+      'rabbitmq.vhost.name': '/',
+      'rabbitmq.exchange.name': 'e',
+      'rabbitmq.destination.routing_key': 'k',
+      'message.queueName': 'q'
+    }
+    const span = new SpanEvent({ ...attrs, other: 'dropped' }, {})
+    assert.equal(span.hasEntityRelationshipAttrs, true)
+    assert.deepEqual(span.entityRelationshipAttrs, attrs)
+  })
+
   test('should return false when no entity relationship attributes are present', () => {
     const span = new SpanEvent({ attr: 'value' }, {})
     assert.equal(span.hasEntityRelationshipAttrs, false)
