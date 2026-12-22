@@ -334,7 +334,8 @@ describe('getVendors', () => {
       'short hex DockerId': APP_ID.slice(0, 63),
       'long hex DockerId': APP_ID + '0',
       'empty DockerId': '',
-      'non-string DockerId': 12345
+      'non-string DockerId': 12345,
+      'one-element array holding a valid DockerId': [APP_ID]
     }
     for (const [name, ecsDockerId] of Object.entries(keepCases)) {
       test(`keeps file id for ${name}`, async (ctx) => {
