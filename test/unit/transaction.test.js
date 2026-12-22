@@ -1307,6 +1307,30 @@ test('insertDistributedTraceHeaders', async (t) => {
     assert.ok(!Object.prototype.hasOwnProperty.call(headers, 'tracestate'))
     assert.ok(!Object.prototype.hasOwnProperty.call(headers, 'newrelic'))
   })
+
+  await t.test('should not add outbound headers when headers is not a plain object', (t) => {
+    const { agent } = t.nr
+    const txn = new Transaction(agent)
+    for (const headers of [undefined, null, 'headers']) {
+      assert.doesNotThrow(() => txn.addOutboundHeaders({ headers }))
+    }
+
+    const headers = []
+    txn.addOutboundHeaders({ headers })
+    assert.equal(headers.length, 0)
+  })
+
+  await t.test('should not accept baggage when baggage propagation is disabled', (t) => {
+    const { agent } = t.nr
+    agent.config.baggage.propagation.enabled = false
+    const txn = new Transaction(agent)
+    txn.acceptInboundHeaders({ headers: {}, distinctHeaders: { baggage: ['userId=alice'] } })
+
+    agent.config.baggage.propagation.enabled = true
+    const headers = {}
+    txn.addOutboundHeaders({ headers })
+    assert.equal(headers.baggage, undefined)
+  })
 })
 
 test('acceptTraceContextPayload', async (t) => {

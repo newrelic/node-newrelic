@@ -91,6 +91,19 @@ test('LambdaProxyWebRequest headersDistinct', async (t) => {
     assert.deepEqual(request.headersDistinct, { baggage: ['userId=alice'] })
   })
 
+  await t.test('skips headers with null or undefined values', () => {
+    const event = {
+      ...restApiGatewayV1Event,
+      multiValueHeaders: {
+        baggage: ['userId=alice'],
+        empty: null,
+        missing: undefined
+      }
+    }
+    const request = new LambdaProxyWebRequest(event)
+    assert.deepEqual(request.headersDistinct, { baggage: ['userId=alice'] })
+  })
+
   await t.test('is empty when the event has no headers', () => {
     const event = {
       ...httpApiGatewayV2Event,
