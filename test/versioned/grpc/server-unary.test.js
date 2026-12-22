@@ -97,6 +97,37 @@ test('should add DT headers when `distributed_tracing` is enabled', async (t) =>
   assertDistributedTracing({ clientTransaction, serverTransaction })
 })
 
+test('should accept inbound baggage metadata', async (t) => {
+  const { agent, client, grpc } = t.nr
+  const baggage = [
+    'userId=alice,isProduction=false',
+    'serverNode=DF%2028'
+  ]
+  const outboundHeaders = {}
+  agent.on('transactionFinished', (tx) => {
+    if (tx.name === getServerTransactionName('SayHello')) {
+      // Read back the baggage the server transaction would propagate.
+      tx.addOutboundHeaders({ headers: outboundHeaders })
+    }
+  })
+
+  const metadata = new grpc.Metadata()
+  for (const value of baggage) {
+    metadata.add('baggage', value)
+  }
+  const response = await new Promise((resolve, reject) => {
+    client.sayHello({ name: 'baggage' }, metadata, (err, res) => {
+      if (err) return reject(err)
+      resolve(res)
+    })
+  })
+  assert.ok(response, 'response exists')
+
+  // Node's HTTP/2 server combines repeated fields into a single comma
+  // separated value before `@grpc/grpc-js` builds the server side metadata.
+  assert.deepEqual(outboundHeaders.baggage, [baggage.join(', ')])
+})
+
 test('should not include distributed trace headers when there is no client transaction', async (t) => {
   const { agent, client } = t.nr
   let serverTransaction
