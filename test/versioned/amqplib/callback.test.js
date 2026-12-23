@@ -9,7 +9,9 @@ const assert = require('node:assert')
 const test = require('node:test')
 const amqpUtils = require('./amqp-utils')
 const API = require('../../../api')
+const { DESTINATIONS } = require('../../../lib/config/attribute-filter')
 const helper = require('../../lib/agent_helper')
+const metrics = require('../../lib/metrics_helper')
 const { removeMatchedModules } = require('../../lib/cache-buster')
 const getPackageVersion = require('../../lib/get-package-version')
 
@@ -67,6 +69,33 @@ test('amqplib callback instrumentation', async function (t) {
   await t.test('should log tracking metrics', function(t) {
     const { agent } = t.nr
     assertPackageMetrics({ agent, pkg: 'amqplib', version, subscriberType: true })
+  })
+
+  await t.test('should record cluster metrics and attributes when enabled', function (t, end) {
+    const { agent, amqplib } = t.nr
+    agent.config.rabbitmq.cluster_metrics.enabled = true
+    // The cluster name and vhost are read when the connection is opened.
+    amqpUtils.getChannel(amqplib, function (err, { connection, channel }) {
+      assert.ifError(err)
+      const clusterName = connection.connection.serverProperties.cluster_name
+      assert.ok(clusterName, 'broker should report a cluster name')
+
+      helper.runInTransaction(agent, function (tx) {
+        channel.publish(amqpUtils.DIRECT_EXCHANGE, 'key1', Buffer.from('hello'))
+        tx.end()
+        const segment = metrics.findSegment(
+          tx.trace,
+          tx.trace.root,
+          `MessageBroker/RabbitMQ/Exchange/Produce/Named/${amqpUtils.DIRECT_EXCHANGE}`
+        )
+        const attrs = segment.attributes.get(DESTINATIONS.SPAN_EVENT)
+        assert.equal(attrs['rabbitmq.cluster.name'], clusterName)
+        assert.equal(attrs['rabbitmq.vhost.name'], '/')
+        const name = `MessageBroker/RabbitMQ/Cluster/${clusterName}/VHost///Produce/Exchange/${amqpUtils.DIRECT_EXCHANGE}`
+        assert.equal(agent.metrics.getMetric(name)?.callCount, 1)
+        connection.close(end)
+      })
+    })
   })
 
   await t.test('connect in a transaction', function (t, end) {

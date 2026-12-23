@@ -15,7 +15,8 @@
       "files": [
         "callback.test.js",
         "promises.test.js",
-        "cluster.test.js"
+        "cluster.test.js",
+        "cluster-callback.test.js"
       ]
     }
   ]

@@ -1165,4 +1165,18 @@ test('Core Tracing is disabled', async (t) => {
       end()
     })
   })
+
+  await t.test('should default rabbitmq cluster metrics to disabled', (t, end) => {
+    idempotentEnv({}, (tc) => {
+      assert.equal(tc.rabbitmq.cluster_metrics.enabled, false)
+      end()
+    })
+  })
+
+  await t.test('should enable rabbitmq cluster metrics from the environment', (t, end) => {
+    idempotentEnv({ NEW_RELIC_RABBITMQ_CLUSTER_METRICS_ENABLED: 'true' }, (tc) => {
+      assert.equal(tc.rabbitmq.cluster_metrics.enabled, true)
+      end()
+    })
+  })
 })

@@ -9,6 +9,7 @@ const assert = require('node:assert')
 const test = require('node:test')
 const amqpUtils = require('./amqp-utils')
 const API = require('../../../api')
+const { DESTINATIONS } = require('../../../lib/config/attribute-filter')
 const helper = require('../../lib/agent_helper')
 const { removeMatchedModules } = require('../../lib/cache-buster')
 const getPackageVersion = require('../../lib/get-package-version')
@@ -74,6 +75,41 @@ test('amqplib promise instrumentation', async function (t) {
       assert.equal(attrs.port_path_or_id, 5672)
       await _conn.close()
     })
+  })
+
+  await t.test('should record cluster metrics and attributes when enabled', async function (t) {
+    const { agent, amqplib } = t.nr
+    agent.config.rabbitmq.cluster_metrics.enabled = true
+    // The cluster name and vhost are read when the connection is opened.
+    const { connection, channel } = await amqpUtils.getChannel(amqplib)
+    const clusterName = connection.connection.serverProperties.cluster_name
+    assert.ok(clusterName, 'broker should report a cluster name')
+
+    await helper.runInTransaction(agent, async function (tx) {
+      channel.publish(amqpUtils.DIRECT_EXCHANGE, 'key1', Buffer.from('hello'))
+      tx.end()
+      const segment = metrics.findSegment(
+        tx.trace,
+        tx.trace.root,
+        `MessageBroker/RabbitMQ/Exchange/Produce/Named/${amqpUtils.DIRECT_EXCHANGE}`
+      )
+      const attrs = segment.attributes.get(DESTINATIONS.SPAN_EVENT)
+      assert.equal(attrs['rabbitmq.cluster.name'], clusterName)
+      assert.equal(attrs['rabbitmq.vhost.name'], '/')
+    })
+    const name = `MessageBroker/RabbitMQ/Cluster/${clusterName}/VHost///Produce/Exchange/${amqpUtils.DIRECT_EXCHANGE}`
+    assert.equal(agent.metrics.getMetric(name)?.callCount, 1)
+    await connection.close()
+  })
+
+  await t.test('should not record cluster metrics by default', async function (t) {
+    const { agent, channel } = t.nr
+    await helper.runInTransaction(agent, async function (tx) {
+      channel.publish(amqpUtils.DIRECT_EXCHANGE, 'key1', Buffer.from('hello'))
+      tx.end()
+    })
+    const names = Object.keys(agent.metrics._metrics.unscoped).filter((n) => n.includes('/Cluster/'))
+    assert.deepEqual(names, [])
   })
 
   await t.test('sendToQueue', async function (t) {
