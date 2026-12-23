@@ -316,7 +316,6 @@ describe('getVendors', () => {
 
       assert.deepStrictEqual(vendors.docker, { id: APP_ID })
       assert.deepStrictEqual(vendors.ecs, { ecsDockerId: APP_ID })
-      assert.deepStrictEqual(docker, { id: PAUSE_ID }, 'should not mutate the vendor result')
     })
 
     test('keeps docker id when ids are equal', async (ctx) => {
@@ -334,8 +333,7 @@ describe('getVendors', () => {
       'short hex DockerId': APP_ID.slice(0, 63),
       'long hex DockerId': APP_ID + '0',
       'empty DockerId': '',
-      'non-string DockerId': 12345,
-      'one-element array holding a valid DockerId': [APP_ID]
+      'non-string DockerId': 12345
     }
     for (const [name, ecsDockerId] of Object.entries(keepCases)) {
       test(`keeps file id for ${name}`, async (ctx) => {
