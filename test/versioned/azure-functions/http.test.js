@@ -191,12 +191,21 @@ test('does not create new transaction when one already exists', async (t) => {
   })
 })
 
+const dtHeaders = {
+  traceparent: `00-${TRACE_ID}-${SPAN_ID}-00`,
+  tracestate: `33@nr=0-0-33-2827902-${SPAN_ID}-e8b91a159289ff74-1-1.23456-1518469636035`
+}
+
 test('handles distributed tracing information', async (t) => {
-  const clientRequest = structuredClone(basicHttpRequest)
-  clientRequest.headers = {
-    traceparent: `00-${TRACE_ID}-${SPAN_ID}-00`,
-    tracestate: `33@nr=0-0-33-2827902-${SPAN_ID}-e8b91a159289ff74-1-1.23456-1518469636035`
-  }
+  await assertDistributedTracing(t, dtHeaders)
+})
+
+test('handles distributed tracing information from a Headers instance', async (t) => {
+  await assertDistributedTracing(t, new Headers(dtHeaders))
+})
+
+async function assertDistributedTracing(t, headers) {
+  const clientRequest = { ...basicHttpRequest, headers }
 
   bootstrapModule({ t, request: clientRequest })
   const { agent, mockApi } = t.nr
@@ -231,6 +240,72 @@ test('handles distributed tracing information', async (t) => {
   for (const expectedMetric of expectedMetrics) {
     assert.equal(metrics[expectedMetric].callCount, 1)
   }
+}
+
+for (const [name, headers] of [
+  ['plain object headers', { baggage: 'userId=alice,isProduction=false' }],
+  // `@azure/functions` v4 provides request headers as a WHATWG `Headers`
+  // instance, which combines repeated fields into one value.
+  ['Headers instance', new Headers([
+    ['baggage', 'userId=alice,isProduction=false'],
+    ['baggage', 'serverNode=DF%2028']
+  ])]
+]) {
+  test(`accepts inbound baggage from ${name}`, async (t) => {
+    const clientRequest = { ...basicHttpRequest, headers }
+
+    bootstrapModule({ t, request: clientRequest })
+    const { agent, mockApi } = t.nr
+
+    const handler = async function () {
+      const response = new AzureFunctionHttpResponse()
+      response.body = 'ok'
+      response.status = 200
+      return response
+    }
+    const options = { handler }
+
+    const txFinished = once(agent, 'transactionFinished')
+    mockApi.app.get('a-test', options)
+    const wrappedHandler = global.azure.handlers.at(-1)
+    const response = await mockApi.httpRequest('get', wrappedHandler)
+    assert.equal(response.body, 'ok')
+
+    const [tx] = await txFinished
+    const outboundHeaders = {}
+    tx.addOutboundHeaders({ headers: outboundHeaders })
+    const expected = typeof headers.get === 'function' ? headers.get('baggage') : headers.baggage
+    assert.deepEqual(outboundHeaders.baggage, [expected])
+  })
+}
+
+test('collects request headers from a Headers instance', async (t) => {
+  const clientRequest = {
+    ...basicHttpRequest,
+    headers: new Headers({ 'content-type': 'text/plain', 'user-agent': 'test-agent' })
+  }
+
+  bootstrapModule({ t, request: clientRequest })
+  const { agent, mockApi } = t.nr
+
+  const handler = async function () {
+    const response = new AzureFunctionHttpResponse()
+    response.body = 'ok'
+    response.status = 200
+    return response
+  }
+  const options = { handler }
+
+  const txFinished = once(agent, 'transactionFinished')
+  mockApi.app.get('a-test', options)
+  const wrappedHandler = global.azure.handlers.at(-1)
+  const response = await mockApi.httpRequest('get', wrappedHandler)
+  assert.equal(response.body, 'ok')
+
+  const [tx] = await txFinished
+  const attributes = tx.trace.attributes.get(DESTS.TRANS_COMMON)
+  assert.equal(attributes['request.headers.contentType'], 'text/plain')
+  assert.equal(attributes['request.headers.userAgent'], 'test-agent')
 })
 
 test('handles queue time headers', async (t) => {

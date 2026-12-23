@@ -19,13 +19,14 @@ function beforeEach(ctx) {
   const config = {
     attributes: {
       exclude: [
-        'request.headers.cookie',
         'request.headers.authorization',
+        'request.headers.baggage',
+        'request.headers.cookie',
         'request.headers.proxyAuthorization',
         'request.headers.setCookie*',
         'request.headers.x*',
-        'response.headers.cookie',
         'response.headers.authorization',
+        'response.headers.cookie',
         'response.headers.proxyAuthorization',
         'response.headers.setCookie*',
         'response.headers.x*'
@@ -139,7 +140,8 @@ test('#collectRequestHeaders', async (t) => {
       const headers = {
         invalid: 'header',
         referer: 'valid-referer',
-        'content-type': 'valid-type'
+        'content-type': 'valid-type',
+        baggage: 'should be omitted'
       }
 
       helper.runInTransaction(agent, (transaction) => {
@@ -149,6 +151,7 @@ test('#collectRequestHeaders', async (t) => {
         assert.equal(attributes['request.headers.invalid'], undefined)
         assert.equal(attributes['request.headers.referer'], 'valid-referer')
         assert.equal(attributes['request.headers.contentType'], 'valid-type')
+        assert.equal(attributes['request.headers.baggage'], undefined)
 
         end()
       })
@@ -195,7 +198,8 @@ test('#collectRequestHeaders', async (t) => {
         valid: 'header',
         referer: 'valid-referer',
         'content-type': 'valid-type',
-        'X-filtered-out': 'invalid'
+        'X-filtered-out': 'invalid',
+        baggage: 'should be omitted'
       }
 
       helper.runInTransaction(agent, (transaction) => {
@@ -205,6 +209,7 @@ test('#collectRequestHeaders', async (t) => {
         assert.equal(attributes['request.headers.x-filtered-out'], undefined)
         assert.equal(attributes['request.headers.xFilteredOut'], undefined)
         assert.equal(attributes['request.headers.XFilteredOut'], undefined)
+        assert.equal(attributes['request.headers.baggage'], undefined)
         assert.equal(attributes['request.headers.valid'], 'header')
         assert.equal(attributes['request.headers.referer'], 'valid-referer')
         assert.equal(attributes['request.headers.contentType'], 'valid-type')
@@ -265,4 +270,19 @@ test('#collectResponseHeaders', async (t) => {
       })
     }
   )
+})
+
+test('default configuration excludes baggage from request header attributes', (t, end) => {
+  const agent = helper.loadMockedAgent({ allow_all_headers: true })
+  t.after(() => helper.unloadAgent(agent))
+
+  helper.runInTransaction(agent, (transaction) => {
+    headerAttributes.collectRequestHeaders({ baggage: 'userId=alice' }, transaction)
+
+    const attributes = transaction.trace.attributes.get(DESTINATIONS.TRANS_TRACE)
+    const spanAttributes = agent.tracer.getSegment().attributes.get(DESTINATIONS.SPAN_EVENT)
+    assert.equal(attributes['request.headers.baggage'], undefined)
+    assert.equal(spanAttributes['request.headers.baggage'], undefined)
+    end()
+  })
 })

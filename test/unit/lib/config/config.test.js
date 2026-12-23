@@ -914,3 +914,27 @@ test('virtual_machine', async (t) => {
     assert.equal(t.nr.emitWarning.callCount, 0)
   })
 })
+
+test('baggage', async (t) => {
+  await t.test('defaults to true', () => {
+    const config = Config.initialize()
+    assert.equal(config.baggage.propagation.enabled, true)
+    assert.equal(config.baggagePropagationEnabled(), true)
+  })
+
+  await t.test('reads from env', (t) => {
+    process.env.NEW_RELIC_BAGGAGE_PROPAGATION_ENABLED = 'false'
+    t.after(() => delete process.env.NEW_RELIC_BAGGAGE_PROPAGATION_ENABLED)
+    const config = Config.initialize()
+    assert.equal(config.baggagePropagationEnabled(), false)
+  })
+
+  await t.test('reads passed in config', () => {
+    const config = Config.initialize({
+      baggage: {
+        propagation: { enabled: false }
+      }
+    })
+    assert.equal(config.baggagePropagationEnabled(), false)
+  })
+})

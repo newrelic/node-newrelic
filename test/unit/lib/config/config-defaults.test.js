@@ -86,7 +86,7 @@ test('with default properties', async (t) => {
   })
 
   await t.test('should have the default excluded request attributes', () => {
-    assert.deepStrictEqual(configuration.attributes.exclude, [])
+    assert.deepStrictEqual(configuration.attributes.exclude, ['request.headers.baggage'])
   })
 
   await t.test('should have the default attribute include setting', () => {
