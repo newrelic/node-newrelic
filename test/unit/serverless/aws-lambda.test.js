@@ -652,6 +652,26 @@ test('AwsLambda.patchLambdaHandler', async (t) => {
     }
   })
 
+  await t.test('should not capture cold start for provisioned concurrency', (t, end) => {
+    const { agent, awsLambda, stubEvent, stubContext, stubCallback } = t.nr
+    process.env.AWS_LAMBDA_INITIALIZATION_TYPE = 'provisioned-concurrency'
+    t.after(() => {
+      delete process.env.AWS_LAMBDA_INITIALIZATION_TYPE
+    })
+
+    agent.on('transactionFinished', (transaction) => {
+      const attributes = transaction.trace.attributes.get(ATTR_DEST.TRANS_EVENT)
+      assert.equal('aws.lambda.coldStart' in attributes, false)
+      end()
+    })
+
+    const wrappedHandler = awsLambda.patchLambdaHandler((event, context, callback) => {
+      callback(null, 'worked')
+    })
+
+    wrappedHandler(stubEvent, stubContext, stubCallback)
+  })
+
   await t.test('should not include cold start on subsequent invocations', (t, end) => {
     const { agent, awsLambda, stubEvent, stubContext, stubCallback } = t.nr
     let transactionNum = 1
