@@ -361,6 +361,11 @@ test('with default properties', async (t) => {
     assert.equal(apollo.field_metrics, false)
     assert.equal(apollo.collapse_field_metrics, false)
   })
+
+  await t.test('rmq defaults', () => {
+    const rmq = configuration.rabbitmq
+    assert.equal(rmq.cluster_metrics.enabled, false)
+  })
 })
 
 test('applies user values only for schema-defined keys', async (t) => {

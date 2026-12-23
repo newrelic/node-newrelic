@@ -1865,6 +1865,24 @@
       },
       "additionalProperties": true
     },
+    "rabbitmq": {
+      "type": "object",
+      "properties": {
+        "cluster_metrics": {
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "default": false,
+              "description": "Enables capture of the `MessageBroker/RabbitMQ/Cluster/{cluster}/VHost/{vhost}/{Produce|Consume}/{Exchange|Queue}/{name}` metrics and the `rabbitmq.*` span attributes used to link services to RabbitMQ exchanges and queues. Disabled by default."
+            }
+          },
+          "additionalProperties": true
+        }
+      },
+      "additionalProperties": true,
+      "description": "Stanza for customizing behavior for RabbitMQ instrumentation"
+    },
     "message_tracer": {
       "type": "object",
       "properties": {
