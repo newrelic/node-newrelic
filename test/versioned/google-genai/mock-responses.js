@@ -60,6 +60,19 @@ responses.set('You are a scientist.', {
   }
 })
 
+responses.set('Repeat the next part.', {
+  code: 200,
+  body: {
+    candidates: [
+      {
+        content: { parts: [{ text: 'echo' }], role: 'model' },
+        finishReason: 'STOP'
+      }
+    ],
+    modelVersion: 'gemini-2.0-flash'
+  }
+})
+
 responses.set('You are a mathematician.', {
   code: 200,
   body: {

@@ -127,6 +127,35 @@ test('should increment tracking metric for each chat completion event', (t, end)
   })
 })
 
+test('should keep request timestamps when Gemini echoes an input part', async (t) => {
+  const { client, agent } = t.nr
+  await helper.runInTransaction(agent, async (tx) => {
+    const contents = ['Repeat the next part.', 'echo']
+    await client.models.generateContent({ model: 'gemini-2.0-flash', contents })
+
+    const [segment] = tx.trace.getChildren(tx.trace.root.id)
+    const messages = agent.customEventAggregator.events.toArray()
+      .filter(([{ type }]) => type === 'LlmChatCompletionMessage')
+      .map(([, message]) => message)
+      .sort((a, b) => a.sequence - b.sequence)
+
+    assert.strictEqual(messages.length, 3)
+    for (const [index, content] of contents.entries()) {
+      const input = messages[index]
+      assert.strictEqual(input.role, 'user')
+      assert.strictEqual(input.content, content)
+      assert.strictEqual(input.timestamp, segment.timer.start)
+      assert.strictEqual(input.is_response, undefined)
+    }
+    const reply = messages[2]
+    assert.strictEqual(reply.role, 'assistant')
+    assert.strictEqual(reply.content, contents[1])
+    assert.strictEqual(reply.is_response, true)
+    assert.strictEqual(reply.timestamp, undefined)
+    tx.end()
+  })
+})
+
 test('should create chat completion message and summary for every message sent', (t, end) => {
   const { client, agent } = t.nr
   helper.runInTransaction(agent, async (tx) => {
